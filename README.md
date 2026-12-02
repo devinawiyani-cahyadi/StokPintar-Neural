@@ -2,10 +2,13 @@
 
 Aplikasi web analitik inventaris dan machine learning yang dibangun menggunakan **dataset yang diunggah pengguna** (`archive.zip` → `retail_store_inventory.csv`). Semua KPI, tabel, agregasi, dan grafik historis dibaca dari CSV tersebut, bukan data contoh atau angka visual buatan.
 
-## 🌐 Buka online
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/devinawiyani-cahyadi/StokPintar-Neural)
+## 🌐 Buka online (tanpa install, tanpa login)
+**https://devinawiyani-cahyadi.github.io/StokPintar-Neural/**
 
-Aplikasi memakai server Python, jadi di-hosting di Render (gratis), bukan GitHub Pages. Konfigurasi ada di `render.yaml`.
+Versi online berjalan penuh di browser (GitHub Pages): `index.html` + `web/static_api.js` menjawab semua
+permintaan `/api/...` langsung di browser. Prediksi XGBoost untuk 100 kombinasi toko×produk dihitung
+sebelumnya oleh `build_static.py`, dan model XGBoost estimasi stok diekspor sebagai pohon JSON
+(hasilnya identik dengan model Python). Jalankan `python build_static.py` lagi setelah melatih ulang model.
 
 ## Fitur
 
