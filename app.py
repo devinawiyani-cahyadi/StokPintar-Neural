@@ -311,11 +311,13 @@ class StokPintarHandler(BaseHTTPRequestHandler):
 
 
 def main():
-    host = "127.0.0.1"
-    port = 5000
+    import os
+    # Di laptop: 127.0.0.1:5000. Di hosting (Render): HOST=0.0.0.0 dan PORT dari server.
+    host = os.environ.get("HOST", "127.0.0.1")
+    port = int(os.environ.get("PORT", "5000"))
     server = ThreadingHTTPServer((host, port), StokPintarHandler)
     print("\nStokPintar Neural is running")
-    print(f"Open: http://{host}:{port}")
+    print(f"Open: http://{host}:{port}", flush=True)
     print("Press Ctrl+C to stop.\n")
     try:
         server.serve_forever()

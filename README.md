@@ -2,6 +2,11 @@
 
 Aplikasi web analitik inventaris dan machine learning yang dibangun menggunakan **dataset yang diunggah pengguna** (`archive.zip` → `retail_store_inventory.csv`). Semua KPI, tabel, agregasi, dan grafik historis dibaca dari CSV tersebut, bukan data contoh atau angka visual buatan.
 
+## 🌐 Buka online
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/devinawiyani-cahyadi/StokPintar-Neural)
+
+Aplikasi memakai server Python, jadi di-hosting di Render (gratis), bukan GitHub Pages. Konfigurasi ada di `render.yaml`.
+
 ## Fitur
 
 1. **Overview** — ringkasan 73.100 observasi, tren harian penjualan dan stok, produk teratas, dan kontribusi tiap toko. Filter toko, produk, dan periode mengubah grafik berdasarkan data sebenarnya.
