@@ -20,6 +20,24 @@ ROOT = Path(__file__).resolve().parent
 DATA_PATH = ROOT / "data" / "retail_store_inventory.csv"
 MODEL_DIR = ROOT / "models"
 STATIC_DIR = ROOT / "static"
+# Tampilan web (index.html + static/ + web/ + data/) sama persis dengan versi GitHub Pages:
+# semua perhitungan UI berjalan di browser (web/engine.js). Endpoint /api/ tetap tersedia untuk integrasi.
+PUBLIC_DIRS = ("static", "web", "data")
+
+
+def public_file(path: str):
+    """Kembalikan file publik yang aman untuk URL path, atau None."""
+    if path in ("/", "/index.html"):
+        return ROOT / "index.html"
+    if path.startswith("/assets/"):
+        path = "/static/" + path.removeprefix("/assets/")
+    parts = path.strip("/").split("/", 1)
+    if len(parts) == 2 and parts[0] in PUBLIC_DIRS:
+        base = (ROOT / parts[0]).resolve()
+        candidate = (base / parts[1]).resolve()
+        if candidate.is_relative_to(base) and candidate.is_file():
+            return candidate
+    return None
 
 
 def load_app_assets():
@@ -204,18 +222,8 @@ class StokPintarHandler(BaseHTTPRequestHandler):
 
     def do_HEAD(self):
         parsed = urlparse(self.path)
-        path = parsed.path
-        if path == "/" or path == "/index.html":
-            candidate = STATIC_DIR / "index.html"
-        elif path.startswith("/assets/"):
-            candidate = (STATIC_DIR / path.removeprefix("/assets/")).resolve()
-            if not candidate.is_relative_to(STATIC_DIR.resolve()):
-                self.send_error(403)
-                return
-        else:
-            self.send_error(404)
-            return
-        if not candidate.exists() or not candidate.is_file():
+        candidate = public_file(parsed.path)
+        if candidate is None:
             self.send_error(404)
             return
         mime = mimetypes.guess_type(str(candidate))[0] or "application/octet-stream"
@@ -231,13 +239,10 @@ class StokPintarHandler(BaseHTTPRequestHandler):
         path = parsed.path
         q = parse_qs(parsed.query)
         try:
-            if path == "/" or path == "/index.html":
-                return self.serve_file(STATIC_DIR / "index.html")
-            if path.startswith("/assets/"):
-                rel = path.removeprefix("/assets/")
-                candidate = (STATIC_DIR / rel).resolve()
-                if not candidate.is_relative_to(STATIC_DIR.resolve()):
-                    return send_json(self, {"error": "Invalid asset path"}, 403)
+            if not path.startswith("/api/"):
+                candidate = public_file(path)
+                if candidate is None:
+                    return send_json(self, {"error": "File tidak ditemukan"}, 404)
                 return self.serve_file(candidate)
             if path == "/api/health":
                 return send_json(self, {"ok": True, "dataset_rows": len(DF)})

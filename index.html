@@ -1,11 +1,12 @@
 <!doctype html>
 <html lang="id">
 <head>
-  <!-- Versi GitHub Pages: dibuat otomatis oleh build_static.py dari static/index.html. -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080e1a">
-  <title>StokPintar Neural — Inventory Intelligence</title>
+  <title>StokPintar Neural — Manajemen Stok Cerdas</title>
+  <meta name="description" content="Dashboard toko, input penjualan, manajemen stok, prediksi AI & rekomendasi restock.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='14' font-size='14'>📦</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -18,133 +19,236 @@
       <div class="brand-symbol"><span></span><span></span><span></span></div>
       <div><div class="brand-name">stok<span>pintar</span></div><div class="brand-sub">NEURAL INVENTORY OS</div></div>
     </div>
-    <div class="workspace-label">WORKSPACE</div>
-    <nav class="main-nav" aria-label="Main navigation">
-      <button class="nav-link active" data-page="dashboard"><span class="nav-icon">◫</span><span>Overview</span><span class="nav-dot"></span></button>
-      <button class="nav-link" data-page="forecast"><span class="nav-icon">⌁</span><span>AI Forecast</span></button>
-      <button class="nav-link" data-page="planner"><span class="nav-icon">▤</span><span>Stock Planner</span></button>
-      <button class="nav-link" data-page="model"><span class="nav-icon">◉</span><span>Model Lab</span></button>
-      <button class="nav-link" data-page="data"><span class="nav-icon">▦</span><span>Data Explorer</span></button>
+    <div class="workspace-label">MENU</div>
+    <nav class="main-nav" aria-label="Menu utama">
+      <button class="nav-link active" data-page="dashboard" title="Dashboard"><span class="nav-icon">◫</span><span class="nav-text"><b>Dashboard</b><small>Ringkasan kondisi toko</small></span><span class="nav-dot"></span></button>
+      <button class="nav-link" data-page="data" title="Data & Produk"><span class="nav-icon">▦</span><span class="nav-text"><b>Data &amp; Produk</b><small>Input penjualan, upload CSV, daftar produk</small></span></button>
+      <button class="nav-link" data-page="stok" title="Manajemen Stok"><span class="nav-icon">▤</span><span class="nav-text"><b>Manajemen Stok</b><small>Stok aktual, stok minimum, barang masuk dan keluar</small></span><span class="nav-badge" id="nav-critical" hidden>0</span></button>
+      <button class="nav-link" data-page="prediksi" title="Prediksi & Restock"><span class="nav-icon">⌁</span><span class="nav-text"><b>Prediksi &amp; Restock</b><small>AI forecasting dan rekomendasi pembelian</small></span></button>
+      <button class="nav-link" data-page="tren" title="Riwayat & Tren"><span class="nav-icon">◔</span><span class="nav-text"><b>Riwayat &amp; Tren</b><small>Grafik historis dan evaluasi prediksi</small></span></button>
     </nav>
     <div class="sidebar-spacer"></div>
     <div class="system-card">
-      <div class="system-top"><span class="pulse"></span><span>SYSTEM STATUS</span><strong>ONLINE</strong></div>
-      <div class="system-line"><span>Data engine</span><b>Connected</b></div>
-      <div class="system-line"><span>ML inference</span><b>Ready</b></div>
-      <div class="system-line"><span>Records indexed</span><b>73.1K</b></div>
+      <div class="system-top"><span class="pulse"></span><span>STATUS SISTEM</span><strong>ONLINE</strong></div>
+      <div class="system-line"><span>Data</span><b id="sys-rows">—</b></div>
+      <div class="system-line"><span>Input kamu</span><b id="sys-user">—</b></div>
+      <div class="system-line"><span>Model AI</span><b>XGBoost siap</b></div>
     </div>
-    <div class="sidebar-foot"><span class="tiny-orb"></span> Built for smarter inventory<br><span class="foot-muted">StokPintar Neural · v1.0.0</span></div>
+    <div class="sidebar-foot"><span class="tiny-orb"></span> Data input tersimpan di browser ini<br><span class="foot-muted">StokPintar Neural · v2.0</span></div>
   </aside>
 
   <main class="main-content">
     <header class="topbar">
-      <div class="breadcrumb"><span>Workspace</span><i>/</i><strong id="page-title">Overview</strong></div>
+      <div class="breadcrumb"><span>StokPintar</span><i>/</i><strong id="page-title">Dashboard</strong></div>
       <div class="top-actions">
-        <div class="source-pill"><span class="source-dot"></span> DATASET CONNECTED</div>
-        <button class="icon-button" id="refresh-btn" title="Refresh data" aria-label="Refresh data">↻</button>
+        <div class="source-pill"><span class="source-dot"></span> <span id="source-label">DATASET TERHUBUNG</span></div>
+        <button class="icon-button" id="refresh-btn" title="Muat ulang tampilan" aria-label="Muat ulang tampilan">↻</button>
         <div class="avatar">SP</div>
       </div>
     </header>
 
-    <div class="data-notice"><span class="notice-icon">!</span><div><strong>Dataset snapshot · 01 Jan 2024.</strong> Semua grafik memakai 73.100 baris data yang kamu unggah. Forecast dimulai setelah tanggal observasi terakhir; ini bukan data bisnis real-time.</div><button id="notice-dismiss" aria-label="Tutup pemberitahuan">×</button></div>
+    <div class="data-notice"><span class="notice-icon">!</span><div><strong>Data awal: dataset Kaggle s/d 01 Jan 2024.</strong> Penjualan, produk, dan stok yang kamu input disimpan di browser ini dan langsung dipakai dashboard serta prediksi AI.</div><button id="notice-dismiss" aria-label="Tutup pemberitahuan">×</button></div>
 
+    <!-- ===================================================== 01 DASHBOARD -->
     <section class="page active" id="page-dashboard">
       <div class="page-heading">
-        <div><div class="eyebrow">INVENTORY INTELLIGENCE / 01</div><h1><span id="greeting" class="greet">Good evening.</span> <span>Let's make smarter moves.</span></h1><p class="subheading">A real-time-style command center powered by the dataset you provided.</p></div>
-        <div class="heading-meta"><div class="live-chip"><span></span> DATA ENGINE LIVE</div><div class="date-stamp" id="date-stamp">DATA WINDOW · JAN 2022 — JAN 2024</div></div>
+        <div><div class="eyebrow">RINGKASAN KONDISI TOKO / 01</div><h1><span id="greeting" class="greet">Selamat datang.</span> <span>Ini kondisi tokomu.</span></h1><p class="subheading">Penjualan, stok, dan barang yang perlu segera di-restock dalam satu layar.</p></div>
+        <div class="heading-meta"><div class="live-chip"><span></span> DATA TERKINI</div><div class="date-stamp" id="date-stamp">—</div></div>
       </div>
       <div class="filter-row">
-        <div class="filter-context"><span class="filter-glyph">⌕</span> ANALYTICS FILTER</div>
-        <label class="compact-select"><span>STORE</span><select id="overview-store"></select></label>
-        <label class="compact-select"><span>PRODUCT</span><select id="overview-product"></select></label>
-        <label class="compact-select"><span>PERIOD</span><select id="overview-days"><option value="30">30 DAYS</option><option value="90" selected>90 DAYS</option><option value="180">180 DAYS</option><option value="365">1 YEAR</option><option value="731">ALL DATA</option></select></label>
-        <button class="apply-button" id="apply-overview">Apply filters <span>↗</span></button>
+        <div class="filter-context"><span class="filter-glyph">⌕</span> FILTER</div>
+        <label class="compact-select"><span>TOKO</span><select id="dash-store"></select></label>
+        <label class="compact-select"><span>PRODUK</span><select id="dash-product"></select></label>
+        <label class="compact-select"><span>PERIODE</span><select id="dash-days"><option value="30">30 HARI</option><option value="90" selected>90 HARI</option><option value="180">180 HARI</option><option value="365">1 TAHUN</option></select></label>
+        <button class="apply-button" id="dash-apply">Terapkan <span>↗</span></button>
       </div>
       <div class="kpi-grid">
-        <article class="kpi-card"><div class="kpi-top"><span>TOTAL RECORDS</span><span class="kpi-icon">▦</span></div><div class="kpi-value" id="kpi-records">—</div><div class="kpi-foot"><span class="kpi-accent">DATASET</span> · complete observations</div></article>
-        <article class="kpi-card"><div class="kpi-top"><span>UNITS SOLD</span><span class="kpi-icon">↗</span></div><div class="kpi-value" id="kpi-sales">—</div><div class="kpi-foot">Sum of <span class="kpi-accent">actual Units Sold</span></div></article>
-        <article class="kpi-card"><div class="kpi-top"><span>AVG. INVENTORY</span><span class="kpi-icon">▤</span></div><div class="kpi-value" id="kpi-inventory">—</div><div class="kpi-foot">Average <span class="kpi-accent">Inventory Level</span></div></article>
-        <article class="kpi-card"><div class="kpi-top"><span>SKU / STORE PAIRS</span><span class="kpi-icon">⌘</span></div><div class="kpi-value" id="kpi-pairs">—</div><div class="kpi-foot"><span class="kpi-accent">100 unique combinations</span></div></article>
+        <article class="kpi-card"><div class="kpi-top"><span>JUMLAH PRODUK</span><span class="kpi-icon">▦</span></div><div class="kpi-value" id="k-products">—</div><div class="kpi-foot"><span class="kpi-accent" id="k-products-sub">—</span></div></article>
+        <article class="kpi-card"><div class="kpi-top"><span>TOTAL STOK</span><span class="kpi-icon">▤</span></div><div class="kpi-value" id="k-stock">—</div><div class="kpi-foot">unit · <span class="kpi-accent" id="k-stock-sub">semua toko</span></div></article>
+        <article class="kpi-card"><div class="kpi-top"><span>PERLU RESTOCK</span><span class="kpi-icon warn">!</span></div><div class="kpi-value" id="k-critical">—</div><div class="kpi-foot"><span class="kpi-accent" id="k-critical-sub">—</span></div></article>
+        <article class="kpi-card"><div class="kpi-top"><span>TERJUAL 30 HARI</span><span class="kpi-icon">↗</span></div><div class="kpi-value" id="k-sold">—</div><div class="kpi-foot"><span class="kpi-accent" id="k-sold-sub">—</span></div></article>
       </div>
       <div class="dashboard-grid">
         <article class="panel trend-panel">
-          <div class="panel-heading"><div><div class="eyebrow">PERFORMANCE MONITOR</div><h2>Sales & inventory pulse</h2><p>Actual daily observations for the selected SKU.</p></div><div class="legend"><span><i class="legend-sales"></i> Units sold</span><span><i class="legend-stock"></i> Inventory</span></div></div>
-          <div id="overview-chart" class="chart-area"><div class="skeleton"></div></div>
-          <div class="chart-foot"><span id="trend-period">—</span><span>Source: retail_store_inventory.csv</span></div>
+          <div class="panel-heading"><div><div class="eyebrow">PENJUALAN &amp; STOK</div><h2>Denyut toko</h2><p>Penjualan harian dan stok untuk produk terpilih.</p></div><div class="legend"><span><i class="legend-sales"></i> Terjual</span><span><i class="legend-stock"></i> Stok</span></div></div>
+          <div id="dash-chart" class="chart-area"><div class="skeleton"></div></div>
+          <div class="chart-foot"><span id="dash-period">—</span><span>Arahkan kursor / ketuk grafik untuk detail</span></div>
         </article>
-        <article class="panel top-products-panel">
-          <div class="panel-heading"><div><div class="eyebrow">PORTFOLIO MIX</div><h2>Top products</h2><p>Ranked by total units sold.</p></div><span class="small-badge">ALL STORES</span></div>
-          <div id="top-products" class="bar-list"></div>
+        <article class="panel">
+          <div class="panel-heading"><div><div class="eyebrow">PERLU PERHATIAN</div><h2>Stok kritis</h2><p>Stok di bawah / mendekati minimum.</p></div><button class="small-badge link-badge" data-goto="stok">KELOLA →</button></div>
+          <div id="dash-alerts" class="alert-list"></div>
         </article>
       </div>
-      <div class="bottom-grid">
-        <article class="panel store-panel"><div class="panel-heading"><div><div class="eyebrow">NETWORK OVERVIEW</div><h2>Store contribution</h2><p>Total units sold by store.</p></div></div><div id="store-bars" class="store-bars"></div></article>
-        <article class="panel insight-panel"><div class="insight-mark">✳</div><div class="eyebrow">DATA QUALITY NOTE</div><h2>Know what the model knows.</h2><p>The source is a synthetic Kaggle retail dataset. It is excellent for a reproducible experiment, but it does not represent live transactions from a real store.</p><button class="text-link" data-goto="model">Explore model results <span>→</span></button></article>
+      <div class="bottom-grid three">
+        <article class="panel"><div class="panel-heading"><div><div class="eyebrow">PRODUK TERLARIS</div><h2>Top produk</h2><p>Total unit terjual, semua toko.</p></div></div><div id="dash-top" class="bar-list"></div></article>
+        <article class="panel store-panel"><div class="panel-heading"><div><div class="eyebrow">KONTRIBUSI TOKO</div><h2>Penjualan per toko</h2><p>Total unit terjual.</p></div></div><div id="store-bars" class="store-bars"></div></article>
+        <article class="panel"><div class="panel-heading"><div><div class="eyebrow">AKTIVITAS TERBARU</div><h2>Barang masuk &amp; keluar</h2><p>Input penjualan dan pergerakan stok.</p></div></div><div id="dash-activity" class="activity-list"></div></article>
       </div>
     </section>
 
-    <section class="page" id="page-forecast">
-      <div class="page-heading compact-heading"><div><div class="eyebrow">PREDICTIVE ENGINE / 02</div><h1>AI <span>Demand Forecast</span></h1><p class="subheading">Generate recursive daily demand predictions from historical sales patterns.</p></div><div class="model-status"><span class="pulse"></span> XGBOOST ENGINE READY</div></div>
+    <!-- ===================================================== 02 DATA & PRODUK -->
+    <section class="page" id="page-data">
+      <div class="page-heading compact-heading"><div><div class="eyebrow">DATA &amp; PRODUK / 02</div><h1>Data <span>&amp; Produk</span></h1><p class="subheading">Input penjualan harian, upload file CSV, dan kelola daftar produk.</p></div><button class="outline-button danger-outline" id="reset-all">Hapus semua data input</button></div>
+      <div class="two-grid">
+        <article class="panel">
+          <div class="panel-heading"><div><div class="eyebrow">INPUT MANUAL</div><h2>Catat penjualan</h2><p>Satu baris = penjualan satu produk di satu toko pada satu hari.</p></div><span class="step-number">01 / INPUT</span></div>
+          <form id="f-sale" class="form-grid" novalidate>
+            <label class="field-label">Tanggal<input type="date" name="date" class="field-input" required></label>
+            <label class="field-label">Toko<select name="store" class="field-input sel-store" required></select></label>
+            <label class="field-label">Produk<select name="product" class="field-input sel-product" required></select></label>
+            <label class="field-label">Jumlah terjual (unit)<input type="number" name="sold" class="field-input" min="0" step="1" required placeholder="mis. 120"></label>
+            <label class="field-label">Harga satuan <small class="opt">(opsional)</small><input type="number" name="price" class="field-input" min="0" step="any" placeholder="mis. 55"></label>
+            <label class="check-label"><input type="checkbox" name="reduce" checked> Kurangi stok otomatis</label>
+            <button class="primary-button full-button span-2">Simpan penjualan <span>✓</span></button>
+          </form>
+        </article>
+        <article class="panel">
+          <div class="panel-heading"><div><div class="eyebrow">UPLOAD CSV</div><h2>Impor banyak data sekaligus</h2><p>Kolom wajib: <code>tanggal</code>, <code>produk</code>, <code>jumlah</code>. Opsional: <code>toko</code>, <code>harga</code>.</p></div><span class="step-number">02 / FILE</span></div>
+          <label class="drop-zone" id="drop-zone"><input type="file" id="csv-file" accept=".csv,.txt"><span class="drop-ico">⇪</span><strong>Pilih atau tarik file CSV ke sini</strong><small>Pemisah <code>,</code> atau <code>;</code> · tanggal YYYY-MM-DD atau DD/MM/YYYY</small></label>
+          <pre class="csv-sample">tanggal,toko,produk,jumlah,harga
+2024-01-02,S001,P0009,128,55.4
+2024-01-02,S002,P0003,96,41.0</pre>
+          <div class="row-actions"><button class="text-link" id="dl-template">↓ Unduh contoh CSV</button></div>
+          <div id="import-list" class="import-list"></div>
+        </article>
+      </div>
+      <article class="panel">
+        <div class="panel-heading"><div><div class="eyebrow">DAFTAR PRODUK</div><h2>Katalog produk</h2><p>Produk dari dataset + produk baru yang kamu tambahkan.</p></div><span class="small-badge" id="product-count">—</span></div>
+        <form id="f-product" class="inline-form" novalidate>
+          <label class="field-label">Nama produk baru<input name="name" class="field-input" required placeholder="mis. Kopi Susu 1L"></label>
+          <label class="field-label">Kategori<select name="category" class="field-input"><option>Groceries</option><option>Electronics</option><option>Clothing</option><option>Furniture</option><option>Toys</option><option>Lainnya</option></select></label>
+          <label class="field-label">Harga<input name="price" type="number" min="0" step="any" class="field-input" placeholder="opsional"></label>
+          <button class="primary-button">+ Tambah produk</button>
+        </form>
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>NAMA</th><th>KATEGORI</th><th>HARGA RATA²</th><th>TOTAL TERJUAL</th><th>TOTAL STOK</th><th>STATUS</th></tr></thead><tbody id="product-body"></tbody></table></div>
+        <div class="panel-footnote">Kategori produk dataset = kategori yang paling sering muncul (dataset Kaggle ini sintetis, kategorinya acak per baris).</div>
+      </article>
+      <article class="panel data-panel">
+        <div class="data-toolbar"><div class="data-filters">
+          <label class="compact-select"><span>TOKO</span><select id="data-store"></select></label>
+          <label class="compact-select"><span>PRODUK</span><select id="data-product"></select></label>
+          <label class="compact-select"><span>SUMBER</span><select id="data-src"><option value="all">SEMUA</option><option value="dataset">DATASET</option><option value="manual">INPUT MANUAL</option><option value="csv">CSV</option></select></label>
+          <div class="search-box"><span>⌕</span><input id="data-search" placeholder="Cari tanggal, toko, produk…" aria-label="Cari data penjualan"></div>
+        </div><div class="toolbar-right"><span class="result-count" id="data-count">Memuat…</span><button class="outline-button" id="export-btn">↓ Ekspor CSV</button></div></div>
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>TANGGAL</th><th>TOKO</th><th>PRODUK</th><th>KATEGORI</th><th>STOK</th><th>TERJUAL</th><th>HARGA</th><th>PROMO</th><th>MUSIM</th><th>SUMBER</th><th></th></tr></thead><tbody id="data-body"></tbody></table></div>
+        <div class="table-pagination"><span id="page-indicator">Halaman 1</span><div><button id="prev-page" class="pagination-button">← Sebelumnya</button><button id="next-page" class="pagination-button">Berikutnya →</button></div></div>
+      </article>
+    </section>
+
+    <!-- ===================================================== 03 MANAJEMEN STOK -->
+    <section class="page" id="page-stok">
+      <div class="page-heading compact-heading"><div><div class="eyebrow">MANAJEMEN STOK / 03</div><h1>Manajemen <span>Stok</span></h1><p class="subheading">Atur stok aktual &amp; minimum, catat barang masuk dan keluar.</p></div><div class="stock-summary" id="stock-summary"></div></div>
+      <div class="two-grid">
+        <article class="panel">
+          <div class="panel-heading"><div><div class="eyebrow">ATUR STOK</div><h2>Stok aktual &amp; minimum</h2><p>Pilih baris di tabel atau isi manual.</p></div><span class="step-number">01 / ATUR</span></div>
+          <form id="f-stock" class="form-grid" novalidate>
+            <label class="field-label">Toko<select name="store" class="field-input sel-store"></select></label>
+            <label class="field-label">Produk<select name="product" class="field-input sel-product"></select></label>
+            <label class="field-label">Stok aktual (unit)<input type="number" name="actual" class="field-input" min="0" step="1" required></label>
+            <label class="field-label">Stok minimum<input type="number" name="min" class="field-input" min="0" step="1" required></label>
+            <label class="field-label">Lead time (hari)<input type="number" name="lead" class="field-input" min="0" max="60" step="1" required></label>
+            <div class="field-info"><span>ⓘ</span> Stok minimum = batas aman sebelum muncul peringatan. Lead time = lama barang datang setelah dipesan.</div>
+            <button class="primary-button full-button span-2">Simpan pengaturan stok <span>✓</span></button>
+          </form>
+        </article>
+        <article class="panel">
+          <div class="panel-heading"><div><div class="eyebrow">BARANG MASUK / KELUAR</div><h2>Catat pergerakan stok</h2><p>Stok aktual langsung diperbarui.</p></div><span class="step-number">02 / CATAT</span></div>
+          <form id="f-move" class="form-grid" novalidate>
+            <div class="seg span-2" role="radiogroup" aria-label="Jenis pergerakan"><label><input type="radio" name="type" value="in" checked><span>⬇ Barang masuk</span></label><label><input type="radio" name="type" value="out"><span>⬆ Barang keluar</span></label></div>
+            <label class="field-label">Tanggal<input type="date" name="date" class="field-input" required></label>
+            <label class="field-label">Jumlah (unit)<input type="number" name="qty" class="field-input" min="1" step="1" required placeholder="mis. 200"></label>
+            <label class="field-label">Toko<select name="store" class="field-input sel-store"></select></label>
+            <label class="field-label">Produk<select name="product" class="field-input sel-product"></select></label>
+            <label class="field-label span-2">Catatan <small class="opt">(opsional)</small><input name="note" class="field-input" placeholder="mis. kiriman supplier, barang rusak, retur"></label>
+            <div class="move-preview span-2" id="move-preview">—</div>
+            <button class="primary-button full-button span-2">Simpan pergerakan <span>✓</span></button>
+          </form>
+        </article>
+      </div>
+      <article class="panel">
+        <div class="data-toolbar"><div><div class="eyebrow">POSISI STOK</div><h2 class="toolbar-title">Stok per produk</h2></div><div class="data-filters">
+          <label class="compact-select"><span>TOKO</span><select id="stock-store"></select></label>
+          <label class="compact-select"><span>STATUS</span><select id="stock-level"><option value="all">SEMUA</option><option value="kritis">KRITIS</option><option value="menipis">MENIPIS</option><option value="aman">AMAN</option></select></label>
+        </div></div>
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>TOKO</th><th>PRODUK</th><th>STOK AKTUAL</th><th>MINIMUM</th><th>RATA² JUAL/HARI</th><th>CUKUP UNTUK</th><th>STATUS</th><th>DIPERBARUI</th><th></th></tr></thead><tbody id="stock-body"></tbody></table></div>
+      </article>
+      <article class="panel">
+        <div class="panel-heading"><div><div class="eyebrow">RIWAYAT</div><h2>Barang masuk &amp; keluar</h2><p>Semua perubahan stok. Klik ↺ untuk membatalkan.</p></div></div>
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>WAKTU</th><th>TANGGAL</th><th>TOKO</th><th>PRODUK</th><th>JENIS</th><th>JUMLAH</th><th>STOK</th><th>CATATAN</th><th></th></tr></thead><tbody id="move-body"></tbody></table></div>
+      </article>
+    </section>
+
+    <!-- ===================================================== 04 PREDIKSI & RESTOCK -->
+    <section class="page" id="page-prediksi">
+      <div class="page-heading compact-heading"><div><div class="eyebrow">PREDIKSI &amp; RESTOCK / 04</div><h1>AI Forecast <span>&amp; Restock</span></h1><p class="subheading">Prediksi permintaan harian dengan XGBoost, lalu hitung berapa yang harus dibeli.</p></div><div class="model-status"><span class="pulse"></span> XGBOOST SIAP</div></div>
       <div class="forecast-layout">
         <article class="panel control-panel">
-          <div class="panel-heading"><div><div class="eyebrow">FORECAST CONFIGURATION</div><h2>Prediction parameters</h2></div><span class="step-number">01 / INPUT</span></div>
-          <label class="field-label">Store location<select id="forecast-store" class="field-input"></select></label>
-          <label class="field-label">Product SKU<select id="forecast-product" class="field-input"></select></label>
-          <label class="field-label">Forecast horizon<select id="forecast-horizon" class="field-input"><option value="7">Next 7 days</option><option value="14">Next 14 days</option><option value="30" selected>Next 30 days</option><option value="60">Next 60 days</option><option value="90">Next 90 days</option></select></label>
-          <div class="field-info"><span>ⓘ</span> Predictions start after the last observed date in the dataset.</div>
-          <button class="primary-button full-button" id="run-forecast">Run AI forecast <span>✦</span></button>
-          <div class="control-divider"></div>
-          <div class="model-mini"><div class="model-mini-icon">X</div><div><strong>XGBoost Regressor</strong><small>18 engineered time-series features · recursive inference</small></div><span class="model-ready">READY</span></div>
+          <div class="panel-heading"><div><div class="eyebrow">PENGATURAN</div><h2>Produk &amp; parameter</h2></div><span class="step-number">01 / INPUT</span></div>
+          <label class="field-label">Toko<select id="p-store" class="field-input sel-store"></select></label>
+          <label class="field-label">Produk<select id="p-product" class="field-input sel-product"></select></label>
+          <label class="field-label">Horizon prediksi<select id="p-horizon" class="field-input"><option value="7">7 hari ke depan</option><option value="14">14 hari ke depan</option><option value="30" selected>30 hari ke depan</option><option value="60">60 hari ke depan</option><option value="90">90 hari ke depan</option></select></label>
+          <div class="field-grid"><label class="field-label">Stok sekarang<input id="p-current" class="field-input" type="number" min="0"></label><label class="field-label">Barang dalam perjalanan<input id="p-inbound" class="field-input" type="number" min="0" value="0"></label></div>
+          <div class="field-grid"><label class="field-label">Lead time (hari)<input id="p-lead" class="field-input" type="number" min="1" max="60" value="3"></label><label class="field-label">Periode review (hari)<input id="p-review" class="field-input" type="number" min="1" max="60" value="7"></label></div>
+          <label class="field-label">Tingkat layanan<select id="p-service" class="field-input"><option value="90">90% · seimbang</option><option value="95" selected>95% · disarankan</option><option value="98">98% · perlindungan tinggi</option><option value="99">99% · sangat tinggi</option></select></label>
+          <button class="primary-button full-button" id="run-predict">Jalankan prediksi AI <span>✦</span></button>
+          <div class="field-info"><span>ⓘ</span> Stok sekarang otomatis diambil dari menu Manajemen Stok.</div>
         </article>
         <div class="forecast-main">
-          <article class="panel forecast-chart-panel"><div class="panel-heading"><div><div class="eyebrow">MODEL OUTPUT</div><h2>Projected demand curve</h2><p id="forecast-chart-sub">Run a forecast to view the prediction.</p></div><span class="forecast-tag">AI PREDICTION</span></div><div id="forecast-chart" class="chart-area tall-chart"><div class="empty-state"><span>⌁</span><strong>Awaiting forecast</strong><small>Choose a store, SKU and horizon, then run the model.</small></div></div><div class="chart-foot"><span>Solid line · actual demand</span><span>Dotted line · model prediction</span></div></article>
-          <div class="forecast-kpis"><article class="mini-kpi"><span>PROJECTED UNITS</span><strong id="forecast-total">—</strong><small>Total forecast horizon</small></article><article class="mini-kpi"><span>AVG. DAILY DEMAND</span><strong id="forecast-average">—</strong><small>Predicted units / day</small></article><article class="mini-kpi"><span>MODEL RMSE</span><strong id="forecast-rmse">—</strong><small>Temporal holdout, all SKUs</small></article></div>
+          <article class="panel recommendation-panel">
+            <div class="recommendation-top"><div><div class="eyebrow">REKOMENDASI PEMBELIAN</div><h2 id="plan-title">Belum dihitung</h2></div><span id="plan-status" class="status-chip neutral">BELUM DIHITUNG</span></div>
+            <div class="order-quantity"><strong id="rec-order">—</strong><span>unit perlu dibeli</span></div>
+            <p id="plan-summary" class="plan-summary">Pilih produk lalu jalankan prediksi untuk mendapatkan rekomendasi restock.</p>
+            <div class="recommendation-stats"><div><span>TITIK PESAN ULANG</span><b id="r-rop">—</b></div><div><span>SAFETY STOCK</span><b id="r-safety">—</b></div><div><span>TARGET STOK</span><b id="r-target">—</b></div></div>
+            <div class="coverage-track"><span id="coverage-fill"></span></div><div class="coverage-labels"><span>Stok tersedia vs target</span><span id="r-cover">—</span></div>
+            <button class="outline-button" id="apply-restock" hidden>⬇ Catat sebagai barang masuk</button>
+          </article>
+          <article class="panel forecast-chart-panel"><div class="panel-heading"><div><div class="eyebrow">HASIL MODEL</div><h2>Kurva permintaan</h2><p id="fc-sub">Jalankan prediksi untuk melihat grafik.</p></div><span class="forecast-tag">PREDIKSI AI</span></div><div id="fc-chart" class="chart-area tall-chart"><div class="empty-state"><span>⌁</span><strong>Menunggu prediksi</strong><small>Pilih toko &amp; produk, lalu jalankan model.</small></div></div><div class="chart-foot"><span>Garis penuh · penjualan aktual</span><span>Garis putus-putus · prediksi model</span></div></article>
+          <div class="forecast-kpis"><article class="mini-kpi"><span>TOTAL PREDIKSI</span><strong id="fc-total">—</strong><small>unit selama horizon</small></article><article class="mini-kpi"><span>RATA² PER HARI</span><strong id="fc-avg">—</strong><small>unit / hari</small></article><article class="mini-kpi"><span>RMSE MODEL</span><strong id="fc-rmse">—</strong><small>holdout, semua SKU</small></article></div>
         </div>
       </div>
-      <div class="panel caution-panel"><span class="caution-icon">!</span><div><strong>Forecast reliability notice</strong><p>In this synthetic dataset, daily demand has weak temporal signal. The chronological holdout R² is close to zero and XGBoost is marginally behind the per-SKU mean baseline (WAPE 65.42% vs 65.37%; R² ≈ -0.002). Predictions are real model outputs, but should be treated as experimental estimates—not guaranteed demand.</p></div></div>
+      <div class="data-note"><b>Rumus</b><span>Titik pesan ulang = rata-rata prediksi × lead time + safety stock. Safety stock = z(layanan) × RMSE model × √lead time. Jumlah beli = target (lead time + review) − (stok sekarang + dalam perjalanan).</span></div>
     </section>
 
-    <section class="page" id="page-planner">
-      <div class="page-heading compact-heading"><div><div class="eyebrow">OPERATIONS INTELLIGENCE / 03</div><h1>Smart Stock <span>Planner</span></h1><p class="subheading">Translate predicted demand into reorder points, safety stock and purchase quantities.</p></div><div class="model-status"><span class="pulse"></span> PLANNING ENGINE READY</div></div>
-      <div class="planner-layout">
-        <article class="panel control-panel planner-controls"><div class="panel-heading"><div><div class="eyebrow">REPLENISHMENT SETUP</div><h2>Stock parameters</h2></div><span class="step-number">01 / INPUT</span></div>
-          <label class="field-label">Store<select id="planner-store" class="field-input"></select></label>
-          <label class="field-label">Product SKU<select id="planner-product" class="field-input"></select></label>
-          <div class="field-grid"><label class="field-label">Current on-hand stock<input id="current-stock" class="field-input" type="number" min="0" value="" placeholder="Loading snapshot"></label><label class="field-label">Incoming orders<input id="incoming-stock" class="field-input" type="number" min="0" value="" placeholder="Loading snapshot"></label></div>
-          <div class="field-grid"><label class="field-label">Lead time (days)<input id="lead-time" class="field-input" type="number" min="1" max="60" value="7"></label><label class="field-label">Review period (days)<input id="review-period" class="field-input" type="number" min="1" max="60" value="7"></label></div>
-          <label class="field-label">Service level<select id="service-level" class="field-input"><option value="90">90% · balanced</option><option value="95" selected>95% · recommended</option><option value="98">98% · high protection</option><option value="99">99% · very high protection</option></select></label>
-          <button class="primary-button full-button" id="calculate-stock">Calculate replenishment <span>↗</span></button>
-          <div class="field-info"><span>ⓘ</span> Default stock snapshot is dated 01 Jan 2024. Enter live stock counts before use.</div>
-        </article>
-        <div class="planner-results"><article class="panel recommendation-panel"><div class="recommendation-top"><div><div class="eyebrow">REPLENISHMENT DECISION</div><h2 id="plan-title">Awaiting calculation</h2></div><span id="plan-status" class="status-chip neutral">NOT CALCULATED</span></div><div class="order-quantity"><strong id="recommended-order">—</strong><span>units to order</span></div><p id="plan-summary" class="plan-summary">Configure stock parameters and run the planner to calculate your reorder recommendation.</p><div class="recommendation-stats"><div><span>REORDER POINT</span><b id="reorder-point">—</b></div><div><span>SAFETY STOCK</span><b id="safety-stock">—</b></div><div><span>TARGET STOCK</span><b id="target-stock">—</b></div></div></article>
-          <article class="panel"><div class="panel-heading"><div><div class="eyebrow">STOCK POSITION</div><h2>Inventory coverage</h2><p>Calculated from model demand and entered stock values.</p></div></div><div class="coverage-row"><div><span>Available stock</span><strong id="available-stock">—</strong></div><div><span>Mean daily demand</span><strong id="mean-demand">—</strong></div><div><span>Days of cover</span><strong id="days-cover">—</strong></div></div><div class="coverage-track"><span id="coverage-fill"></span></div><div class="coverage-labels"><span>Below reorder point</span><span>Target stock</span></div></article></div>
+    <!-- ===================================================== 05 RIWAYAT & TREN -->
+    <section class="page" id="page-tren">
+      <div class="page-heading compact-heading"><div><div class="eyebrow">RIWAYAT &amp; TREN / 05</div><h1>Riwayat <span>&amp; Tren</span></h1><p class="subheading">Grafik historis penjualan dan evaluasi seberapa tepat prediksi AI.</p></div></div>
+      <div class="filter-row">
+        <div class="filter-context"><span class="filter-glyph">⌕</span> FILTER</div>
+        <label class="compact-select"><span>TOKO</span><select id="t-store"></select></label>
+        <label class="compact-select"><span>PRODUK</span><select id="t-product"></select></label>
+        <label class="compact-select"><span>AGREGASI</span><select id="t-agg"><option value="day">HARIAN</option><option value="week" selected>MINGGUAN</option><option value="month">BULANAN</option></select></label>
+        <label class="compact-select"><span>RENTANG</span><select id="t-range"><option value="90">90 HARI</option><option value="180">180 HARI</option><option value="365">1 TAHUN</option><option value="0" selected>SEMUA</option></select></label>
+        <button class="apply-button" id="t-apply">Tampilkan <span>↗</span></button>
       </div>
-      <div class="data-note"><b>Planning formula</b><span>Reorder point = mean demand × lead time + safety stock. Safety stock uses the model holdout RMSE and selected service level. Recommendation targets lead time + review period.</span></div>
-    </section>
-
-    <section class="page" id="page-model">
-      <div class="page-heading compact-heading"><div><div class="eyebrow">EXPERIMENT TRACKING / 04</div><h1>Model <span>Laboratory</span></h1><p class="subheading">A like-for-like comparison against the Gagah & Nuryana (2026) research baseline.</p></div><div class="benchmark-badge"><span>REPRODUCIBLE</span><strong>80 / 20 SPLIT</strong></div></div>
-      <article class="panel research-panel"><div class="research-header"><div><div class="eyebrow">REFERENCE STUDY</div><h2>Linear Regression baseline</h2><p>Gagah Ibnu Mutho’illah & I Kadek Dwi Nuryana · MURAKOM (2026)</p></div><span class="paper-chip">PAPER BENCHMARK</span></div><div class="research-details"><div><span>DATASET SUBSET</span><b>S001 · P0009</b></div><div><span>OBSERVATIONS</span><b>731 days</b></div><div><span>TARGET</span><b>Inventory Level</b></div><div><span>INPUT FEATURES</span><b>3 variables</b></div></div><div class="research-explain">StokPintar reruns the comparison on the same 731-row product/store subset, with the same three input variables and an 80:20 split. The paper does not state its random seed; <b>random_state=42</b> is used here because it reproduces the published Linear Regression metrics almost exactly. A single split can flatter a model, so every candidate is re-tested below on 30 other random splits, a chronological split and 99 other store–product series. <b>StokPintar Robust</b> is the only model that beats the paper consistently; XGBoost's lead on this one split does not survive the extra tests.</div></article>
-      <div class="benchmark-summary" id="benchmark-summary"></div>
-      <div class="model-lab-grid"><article class="panel"><div class="panel-heading"><div><div class="eyebrow">HOLDOUT PERFORMANCE</div><h2>Model comparison</h2><p>Lower is better for error metrics; higher is better for R².</p></div><span class="small-badge">147 TEST ROWS</span></div><div class="table-wrap"><table class="data-table model-table"><thead><tr><th>MODEL</th><th>MAE / MAD ↓</th><th>MAPE ↓</th><th>MSE ↓</th><th>R² ↑</th></tr></thead><tbody id="model-table-body"></tbody></table></div><div class="panel-footnote">All models use the same training/test rows and three features from the reference paper. Results are recalculated from the uploaded CSV.</div></article>
-      <article class="panel improvement-panel"><div class="panel-heading"><div><div class="eyebrow">BENCHMARK DELTA</div><h2>Improvement vs paper</h2></div></div><div id="improvement-bars"></div><div class="improvement-callout"><span>✦</span><div><strong>StokPintar Robust beats the paper on all four metrics.</strong><p>MAE, MAPE and MSE are lower and R² is higher than the published Linear Regression baseline — and the win repeats on almost every other split.</p></div></div></article></div>
-      <article class="panel robust-panel"><div class="panel-heading"><div><div class="eyebrow">ROBUSTNESS CHECK</div><h2>Does the win survive other splits?</h2><p>The paper's numbers come from one lucky 80:20 split. A trustworthy model must keep winning when the data is split differently.</p></div><span class="small-badge">30 SPLITS · 99 SKUs</span></div><div class="table-wrap"><table class="data-table model-table"><thead><tr><th>MODEL</th><th>PAPER SPLIT MAPE</th><th>TIME SPLIT MAPE</th><th>30 SPLITS MAPE ↓</th><th>30 SPLITS R² ↑</th><th>WINS vs LR · 30 SPLITS</th><th>WINS vs LR · 99 SKUs</th></tr></thead><tbody id="robust-table-body"><tr><td colspan="7" class="table-loading">Loading robustness check…</td></tr></tbody></table></div>
-        <div class="robust-explain"><div><span class="robust-ico">◎</span><div><strong>Why StokPintar Robust works</strong><p>Units sold can never exceed the stock on hand. The model turns that physical rule into a Bayes estimate of the stock level, so it uses the same input as the paper (units sold) but in a way a straight line cannot.</p></div></div><div><span class="robust-ico">⚖</span><div><strong>Why it does not overfit</strong><p>It learns only two numbers from the training rows (lowest &amp; highest stock), and its single setting was chosen on 99 other SKUs — never on the paper's test rows. Train and test scores stay within ~0.015 R².</p></div></div><div><span class="robust-ico">⌖</span><div><strong>Why the gap is small</strong><p>Inventory in this synthetic dataset is random between 50 and 500. No model can explain much more than ~40% of it (R² ≈ 0.40) — StokPintar Robust already sits at that ceiling.</p></div></div></div>
+      <div class="kpi-grid">
+        <article class="kpi-card"><div class="kpi-top"><span>TOTAL TERJUAL</span><span class="kpi-icon">Σ</span></div><div class="kpi-value" id="t-total">—</div><div class="kpi-foot"><span class="kpi-accent" id="t-total-sub">—</span></div></article>
+        <article class="kpi-card"><div class="kpi-top"><span>RATA² PER HARI</span><span class="kpi-icon">≈</span></div><div class="kpi-value" id="t-avg">—</div><div class="kpi-foot">hari terlaris: <span class="kpi-accent" id="t-best">—</span></div></article>
+        <article class="kpi-card"><div class="kpi-top"><span>PERTUMBUHAN 30 HARI</span><span class="kpi-icon">↗</span></div><div class="kpi-value" id="t-growth">—</div><div class="kpi-foot">vs 30 hari sebelumnya</div></article>
+        <article class="kpi-card"><div class="kpi-top"><span>PENJUALAN TERTINGGI</span><span class="kpi-icon">▲</span></div><div class="kpi-value" id="t-peak">—</div><div class="kpi-foot"><span class="kpi-accent" id="t-peak-sub">—</span></div></article>
+      </div>
+      <div class="dashboard-grid">
+        <article class="panel trend-panel"><div class="panel-heading"><div><div class="eyebrow">GRAFIK HISTORIS</div><h2 id="t-title">Tren penjualan</h2><p id="t-sub">—</p></div><div class="legend"><span><i class="legend-sales"></i> Terjual</span><span><i class="legend-ma"></i> Rata-rata bergerak</span></div></div><div id="t-chart" class="chart-area"></div></article>
+        <article class="panel"><div class="panel-heading"><div><div class="eyebrow">POLA MINGGUAN</div><h2>Rata-rata per hari</h2><p>Unit terjual rata-rata per hari dalam seminggu.</p></div></div><div id="t-dow" class="bar-list"></div></article>
+      </div>
+      <article class="panel">
+        <div class="panel-heading"><div><div class="eyebrow">EVALUASI PREDIKSI</div><h2>Seberapa tepat prediksi AI?</h2><p id="ev-sub">Model dilatih ulang hanya dengan data sebelum <b id="ev-cutoff">—</b>, lalu diuji pada tanggal setelahnya (holdout kronologis) — dibandingkan dengan baseline rata-rata per SKU.</p></div><span class="small-badge" id="ev-badge">—</span></div>
+        <div class="eval-grid">
+          <div class="eval-card"><span>MAE ↓</span><strong id="ev-mae">—</strong><small id="ev-mae-b">—</small></div>
+          <div class="eval-card"><span>WAPE ↓</span><strong id="ev-wape">—</strong><small id="ev-wape-b">—</small></div>
+          <div class="eval-card"><span>R² ↑</span><strong id="ev-r2">—</strong><small id="ev-r2-b">—</small></div>
+          <div class="eval-card"><span>SEMUA SKU · WAPE</span><strong id="ev-all">—</strong><small id="ev-all-b">—</small></div>
+        </div>
+        <div id="ev-chart" class="chart-area"></div>
+        <div class="chart-foot"><span><i class="dot-cyan"></i> Aktual · <i class="dot-lime"></i> Prediksi XGBoost · <i class="dot-grey"></i> Baseline rata-rata</span><span id="ev-range">—</span></div>
+        <div class="caution-panel inner"><span class="caution-icon">!</span><div><strong>Cara membaca</strong><p id="ev-note">—</p></div></div>
       </article>
-      <div class="panel estimator-panel"><div class="panel-heading"><div><div class="eyebrow">INTERACTIVE INFERENCE</div><h2>Try the stock estimator</h2><p>Predict estimated inventory from the same inputs used in the study. Switch models to compare.</p></div><span class="small-badge">PAPER-COMPARABLE MODEL</span></div><div class="estimator-form"><label class="field-label">Model<select id="estimate-model" class="field-input"><option value="robust" selected>StokPintar Robust</option><option value="xgboost">XGBoost</option></select></label><label class="field-label">Seasonality<select id="estimate-season" class="field-input"><option value="1">Spring</option><option value="2">Summer</option><option value="3">Autumn</option><option value="4">Winter</option></select></label><label class="field-label">Promotion / holiday<select id="estimate-promo" class="field-input"><option value="0">No promotion</option><option value="1">Promotion active</option></select></label><label class="field-label">Units sold<input id="estimate-sales" class="field-input" type="number" min="0" value="130"></label><button class="primary-button" id="estimate-stock">Estimate inventory <span>✦</span></button></div><div class="estimator-scope">Scope: model is trained on the study subset S001 / P0009 only. This is a research-comparable demo inference, not a universal estimator for all products.</div><div class="estimate-output"><span>ESTIMATED INVENTORY LEVEL</span><strong id="estimated-inventory">—</strong><small>Model inference · not a current physical stock count</small></div></div>
-      <div class="caution-panel"><span class="caution-icon">!</span><div><strong>Interpretation note</strong><p>The improvement is modest because the dataset is synthetic and close to its accuracy ceiling — not because the model is weak. The paper reports one random 80:20 split on its best-performing SKU (P0009 ranks 1st of 100 for Linear Regression); averaged over other splits its MAPE is about 48%, not 34.67%.</p></div></div>
     </section>
 
-    <section class="page" id="page-data">
-      <div class="page-heading compact-heading"><div><div class="eyebrow">DATA OPERATIONS / 05</div><h1>Data <span>Explorer</span></h1><p class="subheading">Inspect the actual source observations, filter them and export the selected records.</p></div><a class="outline-button" href="api/export.csv" id="export-link">↓ Export dataset</a></div>
-      <div class="panel data-panel"><div class="data-toolbar"><div class="data-filters"><label class="compact-select"><span>STORE</span><select id="data-store"></select></label><label class="compact-select"><span>PRODUCT</span><select id="data-product"></select></label><div class="search-box"><span>⌕</span><input id="data-search" placeholder="Search in visible fields..."></div></div><div class="result-count" id="data-count">Loading records…</div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>DATE</th><th>STORE</th><th>PRODUCT</th><th>CATEGORY</th><th>INVENTORY</th><th>UNITS SOLD</th><th>UNITS ORDERED</th><th>PRICE</th><th>DISCOUNT</th><th>PROMO</th><th>SEASON</th></tr></thead><tbody id="data-table-body"><tr><td colspan="11" class="table-loading">Loading source rows…</td></tr></tbody></table></div><div class="table-pagination"><span id="page-indicator">Page 1</span><div><button id="prev-page" class="pagination-button">← Previous</button><button id="next-page" class="pagination-button">Next →</button></div></div></div>
-      <div class="data-footer-grid"><article class="panel"><div class="eyebrow">SOURCE SCHEMA</div><h3>15 columns · daily SKU panel</h3><p>Each row represents a date × store × product observation. Dataset includes inventory, sales, orders, pricing, discount, weather, promotion and seasonality.</p></article><article class="panel"><div class="eyebrow">MODELING SAFETY</div><h3>Leakage-aware feature selection</h3><p>The vendor <code>Demand Forecast</code> column is excluded from model training because it is almost a copy of <code>Units Sold</code> in this dataset and would leak the target.</p></article></div>
-    </section>
-    <footer class="app-footer"><span>STOKPINTAR NEURAL · INVENTORY INTELLIGENCE</span><span>DATA SOURCE: USER-UPLOADED KAGGLE DATASET · 73,100 ROWS</span></footer>
+    <footer class="app-footer"><span>STOKPINTAR NEURAL · MANAJEMEN STOK CERDAS</span><span>DATA: KAGGLE RETAIL STORE INVENTORY + INPUT PENGGUNA</span></footer>
   </main>
 </div>
-<div id="toast" class="toast"></div>
-<script src="web/static_api.js"></script>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="web/engine.js"></script>
 <script src="static/app.js"></script>
 </body>
 </html>

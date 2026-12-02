@@ -5,19 +5,20 @@ Aplikasi web analitik inventaris dan machine learning yang dibangun menggunakan 
 ## 🌐 Buka online (tanpa install, tanpa login)
 **https://devinawiyani-cahyadi.github.io/StokPintar-Neural/**
 
-Versi online berjalan penuh di browser (GitHub Pages): `index.html` + `web/static_api.js` menjawab semua
-permintaan `/api/...` langsung di browser. Prediksi XGBoost untuk 100 kombinasi toko×produk dihitung
-sebelumnya oleh `build_static.py`, dan model XGBoost estimasi stok diekspor sebagai pohon JSON
-(hasilnya identik dengan model Python). Jalankan `python build_static.py` lagi setelah melatih ulang model.
+Aplikasi berjalan penuh di browser (`index.html` + `static/app.js` + `web/engine.js`), baik di GitHub Pages
+maupun lewat `python app.py`. Model XGBoost peramalan diekspor ke `web/demand_xgb.json` oleh `build_static.py`
+dan dievaluasi di browser — hasilnya identik dengan `forecasting.py`. Jalankan `python build_static.py` lagi
+setelah melatih ulang model.
 
-## Fitur
+## Fitur (5 menu)
 
-1. **Overview** — ringkasan 73.100 observasi, tren harian penjualan dan stok, produk teratas, dan kontribusi tiap toko. Filter toko, produk, dan periode mengubah grafik berdasarkan data sebenarnya.
-2. **AI Demand Forecast** — XGBoost memprediksi `Units Sold` secara rekursif untuk 7–90 hari setelah tanggal observasi terakhir. Riwayat grafik menggunakan observasi aktual; garis prediksi menggunakan output model.
-3. **Smart Stock Planner** — menghitung reorder point, safety stock, target stock, dan rekomendasi pembelian berdasarkan prediksi permintaan, lead time, review period, service level, stok yang dimasukkan, dan inbound order.
-4. **Model Lab** — membandingkan Linear Regression dengan Gradient Boosting, HistGradientBoosting, XGBoost, LightGBM, Random Forest, Extra Trees, dan **StokPintar Robust** pada subset yang sama dengan penelitian Gagah, plus **uji ketahanan** di 30 split acak, split waktu, dan 99 SKU lain.
-5. **Data Explorer** — pencarian, filter, pagination, dan ekspor CSV dari baris dataset.
-6. **Stock Estimator** — inferensi interaktif (StokPintar Robust atau XGBoost) memakai variabel penelitian: seasonality, promotion, dan units sold.
+1. **Dashboard** — ringkasan kondisi toko: jumlah produk, total stok, jumlah stok yang perlu restock, penjualan 30 hari, grafik penjualan & stok, daftar stok kritis (klik → langsung ke rekomendasi restock), produk terlaris, kontribusi toko, dan aktivitas barang masuk/keluar terbaru.
+2. **Data & Produk** — input penjualan harian (opsional mengurangi stok otomatis), upload CSV (`tanggal, produk, jumlah` + opsional `toko, harga`; bisa dibatalkan per file), katalog produk + tambah produk baru, tabel semua data penjualan (filter, cari, ekspor CSV, hapus input dengan tombol Urungkan).
+3. **Manajemen Stok** — atur stok aktual, stok minimum, dan lead time per toko×produk; catat barang masuk/keluar dengan pratinjau stok; status KRITIS / MENIPIS / AMAN; riwayat pergerakan yang bisa dibatalkan.
+4. **Prediksi & Restock** — XGBoost memprediksi permintaan 7–90 hari (rekursif, berjalan di browser dan ikut memakai penjualan yang kamu input), lalu menghitung titik pesan ulang, safety stock, target stok, dan jumlah yang perlu dibeli. Rekomendasi bisa langsung dicatat sebagai barang masuk. Produk baru (belum dikenal model) memakai rata-rata 28 hari penjualannya sendiri.
+5. **Riwayat & Tren** — grafik historis harian/mingguan/bulanan + rata-rata bergerak, pola per hari, pertumbuhan, dan **evaluasi prediksi**: model dilatih ulang hanya dengan data sebelum cutoff lalu diuji pada tanggal setelahnya, dibandingkan dengan baseline rata-rata per SKU.
+
+Semua grafik punya tooltip (arahkan kursor / ketuk). Data yang diinput disimpan di browser masing-masing pengguna (localStorage); dataset asli tidak berubah.
 
 ## Cara menjalankan (Windows / macOS / Linux)
 
