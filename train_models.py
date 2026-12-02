@@ -189,6 +189,10 @@ def train_all():
         "demand_forecast": demand,
     }
     (MODEL_DIR / "model_report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    # uji ketahanan + model StokPintar Robust (menambah paper_benchmark.robustness)
+    from evaluate_robustness import main as robustness
+    robustness()
+    report = json.loads((MODEL_DIR / "model_report.json").read_text(encoding="utf-8"))
     print(json.dumps(report, indent=2, ensure_ascii=False))
     return report
 

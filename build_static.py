@@ -9,7 +9,7 @@ Server Python tidak tersedia di GitHub Pages, jadi:
     ke web/paper_xgb.json, lalu dievaluasi di browser -> hasil identik dengan model aslinya.
   - Hal lain (overview, planner, data explorer, export) dihitung di browser dari data CSV.
 
-Jalankan ulang setelah `python train_models.py`:
+Jalankan ulang setelah `python train_models.py` atau setelah mengubah static/index.html:
     python build_static.py
 """
 import json
@@ -73,7 +73,20 @@ def main():
     err = float(np.max(np.abs(ref - mine)))
     assert err < 1e-3, f"ekspor XGBoost tidak cocok (selisih {err})"
     (OUT / "paper_xgb.json").write_text(json.dumps(exp, separators=(",", ":")), encoding="utf-8")
+    build_index()
     print(f"OK: {len(forecasts)} prediksi SKU, {len(exp['trees'])} pohon XGBoost (selisih maks {err:.2e})")
+
+
+def build_index():
+    """index.html (GitHub Pages) = static/index.html dengan path relatif + web/static_api.js."""
+    s = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+    for old, new in [('<link rel="stylesheet" href="/assets/styles.css">', '<link rel="stylesheet" href="static/styles.css">'),
+                     ('<script src="/assets/app.js"></script>', '<script src="web/static_api.js"></script>\n<script src="static/app.js"></script>'),
+                     ('href="/api/export.csv"', 'href="api/export.csv"')]:
+        assert s.count(old) == 1, old
+        s = s.replace(old, new)
+    s = s.replace("<head>", "<head>\n  <!-- Versi GitHub Pages: dibuat otomatis oleh build_static.py dari static/index.html. -->", 1)
+    (ROOT / "index.html").write_text(s, encoding="utf-8")
 
 
 if __name__ == "__main__":

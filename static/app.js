@@ -7,6 +7,22 @@ let DATA_PAGE = 1;
 let DATA_PAGES = 1;
 let lastForecast = null;
 let toastTimer;
+const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// angka bergerak naik (count-up); tetap langsung tampil bila pengguna memilih kurangi animasi
+function countUp(el, value, decimals=0, suffix='', duration=900) {
+  if (!el) return;
+  const target = Number(value);
+  if (!Number.isFinite(target) || REDUCED) { el.textContent = Number.isFinite(target) ? fmt(target, decimals) + suffix : '—'; return; }
+  const from = Number(el.dataset.v || 0), t0 = performance.now();
+  el.dataset.v = target;
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / duration), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = fmt(from + (target - from) * e, decimals) + suffix;
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function pop(el) { if (!el || REDUCED) return; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
 
 async function api(url) {
   const response = await fetch(url, {cache:'no-store'});
@@ -59,7 +75,7 @@ function drawLineChart(el, labels, series, height=235) {
   series.forEach(s=>{
     let d='',started=false;
     s.values.forEach((v,i)=>{if(v===null||v===undefined||!Number.isFinite(Number(v))){started=false;return;}d+=`${started?'L':'M'} ${x(i).toFixed(1)} ${y(Number(v)).toFixed(1)} `;started=true;});
-    paths+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" ${s.dash?'stroke-dasharray="7 6"':''}/>`;
+    paths+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" ${s.dash?'stroke-dasharray="7 6" class="fade-line"':'pathLength="1" class="draw-line"'}/>`;
   });
   el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Data chart">${grid}${ticks}${paths}</svg>`;
 }
@@ -67,20 +83,20 @@ function drawBars(el, items, color='linear-gradient(90deg,#5ce1db,#b9f16e)') {
   if(!el) return;
   if(!items?.length){el.innerHTML='<div class="empty-state">No records</div>';return;}
   const max=Math.max(...items.map(x=>x.value),1);
-  el.innerHTML=items.map((x,i)=>`<div class="bar-item"><div class="bar-item-top"><span>${x.name}</span><span>${fmt(x.value)}</span></div><div class="bar-track"><div class="bar-fill" style="width:${Math.max(2,x.value/max*100)}%"></div></div></div>`).join('');
+  el.innerHTML=items.map((x,i)=>`<div class="bar-item" style="--i:${i}"><div class="bar-item-top"><span>${x.name}</span><span>${fmt(x.value)}</span></div><div class="bar-track"><div class="bar-fill" style="width:${Math.max(2,x.value/max*100)}%"></div></div></div>`).join('');
 }
 function drawStoreBars(items) {
   const el=$('#store-bars'); if(!el)return; const max=Math.max(...items.map(x=>x.value),1);
-  el.innerHTML=items.map(x=>`<div class="store-bar"><b>${(x.value/max*100).toFixed(0)}%</b><i style="height:${Math.max(8,x.value/max*92)}%"></i><span>${x.name}</span></div>`).join('');
+  el.innerHTML=items.map((x,i)=>`<div class="store-bar" style="--i:${i}"><b>${(x.value/max*100).toFixed(0)}%</b><i style="height:${Math.max(8,x.value/max*92)}%"></i><span>${x.name}</span></div>`).join('');
 }
 async function loadOverview() {
   const store=$('#overview-store')?.value || 'S001';
   const product=$('#overview-product')?.value || 'P0009';
   const days=$('#overview-days')?.value || '90';
   const data=await api(`/api/overview?store=${encodeURIComponent(store)}&product=${encodeURIComponent(product)}&days=${days}`);
-  $('#kpi-records').textContent=fmt(data.kpis.records);
-  $('#kpi-sales').textContent=fmt(data.kpis.units_sold);
-  $('#kpi-inventory').textContent=fmt(data.kpis.avg_inventory,1);
+  countUp($('#kpi-records'),data.kpis.records);
+  countUp($('#kpi-sales'),data.kpis.units_sold,0,'',1200);
+  countUp($('#kpi-inventory'),data.kpis.avg_inventory,1);
   $('#kpi-pairs').textContent=`${fmt(META.dataset.sku_store_pairs)} pairs`;
   const labels=data.chart.map(x=>x.date);
   drawLineChart($('#overview-chart'),labels,[
@@ -108,9 +124,9 @@ async function loadForecast() {
     const pred=[...d.history.map(()=>null),...d.predictions.map(x=>x.demand)];
     drawLineChart($('#forecast-chart'),labels,[{name:'Actual',values:actual,color:'#5ce1db'},{name:'Forecast',values:pred,color:'#c4f36b',dash:true}],300);
     $('#forecast-chart-sub').textContent=`${store} / ${product} · as of ${d.as_of} · forecast ${horizon} days`;
-    $('#forecast-total').textContent=fmt(d.total_demand,1);
-    $('#forecast-average').textContent=fmt(d.average_daily_demand,1);
-    $('#forecast-rmse').textContent=fmt(d.demand_rmse,1);
+    countUp($('#forecast-total'),d.total_demand,1);
+    countUp($('#forecast-average'),d.average_daily_demand,1);
+    countUp($('#forecast-rmse'),d.demand_rmse,1);
     showToast('Demand forecast generated from the trained model.');
   }catch(e){showToast(e.message);}finally{setBusy(btn,false);}
 }
@@ -126,7 +142,7 @@ async function calculatePlanner() {
     const d=await api(`/api/planner?${params.toString()}`);
     $('#plan-title').textContent=`${d.store_id} / ${d.product_id}`;
     const status=$('#plan-status');status.textContent=d.status;status.className=`status-chip ${d.status.toLowerCase()}`;
-    $('#recommended-order').textContent=fmt(d.recommended_order);
+    countUp($('#recommended-order'),d.recommended_order); pop($('#recommended-order'));
     $('#plan-summary').textContent=d.status==='REORDER'?'Available stock is at or below the reorder point. Replenishment is recommended.':d.status==='WATCH'?'Stock is above the reorder point but below the target level. Review upcoming replenishment.':'Available stock is currently above the target stock level.';
     $('#reorder-point').textContent=fmt(d.reorder_point,1);
     $('#safety-stock').textContent=fmt(d.safety_stock,1);
@@ -141,21 +157,30 @@ async function calculatePlanner() {
 }
 function renderBenchmark(d) {
   const paper=d.paper.reported_metrics;
-  const best=d.models.find(x=>x.model==='XGBoost');
-  const imp=d.xgboost_improvement_vs_paper_pct;
+  const rec=d.recommended_model||'XGBoost';
+  const best=d.models.find(x=>x.model===rec)||d.models.find(x=>x.model==='XGBoost');
+  const imp=d.robust_improvement_vs_paper_pct||d.xgboost_improvement_vs_paper_pct;
+  const rb=d.robustness, w30=rb?rb.random30_wins_vs_baseline[rec]:null;
   $('#benchmark-summary').innerHTML=[
     ['PAPER MAPE',pct(paper.mape),'Linear Regression baseline'],
-    ['STOKPINTAR MAPE',pct(best.mape),'XGBoost · same holdout'],
+    ['STOKPINTAR MAPE',pct(best.mape),`${rec} · same holdout`],
     ['MAE IMPROVEMENT',pct(imp.mae),'Lower error vs paper'],
-    ['MSE IMPROVEMENT',pct(imp.mse),'Lower squared error vs paper']
+    w30?['CONSISTENCY',`${Math.min(w30.mape,w30.mae,w30.mse,w30.r2)}/30`,'Splits won on every metric (min.)']:['MSE IMPROVEMENT',pct(imp.mse),'Lower squared error vs paper']
   ].map((x,i)=>`<div class="benchmark-tile ${i>0?'good':''}"><span>${x[0]}</span><strong>${x[1]}</strong><small>${x[2]}</small></div>`).join('');
   const baseline=paper;
-  const body=d.models.map(m=>{
-    const bestClass=m.model==='XGBoost'?'best-row':'';
-    const bestTag=m.model==='XGBoost'?'<span class="best-tag">BEST</span>':'';
-    return `<tr class="${bestClass}"><td>${m.model}${bestTag}</td><td>${fmt(m.mae,2)}</td><td>${pct(m.mape)}</td><td>${fmt(m.mse,2)}</td><td>${fmt(m.r2,3)}</td></tr>`;
+  const ordered=[...d.models].sort((a,b)=>(b.model===rec)-(a.model===rec));
+  const body=ordered.map((m,i)=>{
+    const bestClass=m.model===rec?'best-row':'';
+    const bestTag=m.model===rec?'<span class="best-tag">RECOMMENDED</span>':(m.model==='XGBoost'&&rec!=='XGBoost'?'<span class="best-tag muted-tag">WINS THIS SPLIT ONLY</span>':'');
+    return `<tr class="${bestClass}" style="--i:${i}"><td>${m.model}${bestTag}</td><td>${fmt(m.mae,2)}</td><td>${pct(m.mape)}</td><td>${fmt(m.mse,2)}</td><td>${fmt(m.r2,3)}</td></tr>`;
   }).join('');
   $('#model-table-body').innerHTML=body;
+  if(rb){
+    const pc=v=>`${v.toFixed(2)}%`, wins=w=>w?`<span class="win-pill ${Math.min(w.mape,w.mae,w.mse,w.r2)>=0.8*30?'good':''}">${w.mape} · ${w.mae} · ${w.mse} · ${w.r2}</span>`:'<span class="muted">baseline</span>';
+    const wins99=w=>w?`<span class="win-pill ${Math.min(w.mape,w.mae,w.mse,w.r2)>=50?'good':'bad'}">${w.mape} · ${w.mae} · ${w.mse} · ${w.r2}</span>`:'<span class="muted">baseline</span>';
+    $('#robust-table-body').innerHTML=rb.models.map((m,i)=>`<tr class="${m===rec?'best-row':''}" style="--i:${i}"><td>${m}${m===rec?'<span class="best-tag">RECOMMENDED</span>':''}</td><td>${pc(rb.paper_split[m].mape)}</td><td>${pc(rb.time_split[m].mape)}</td><td>${pc(rb.random30_mean[m].mape)}</td><td>${fmt(rb.random30_mean[m].r2,3)}</td><td>${wins(rb.random30_wins_vs_baseline[m])}</td><td>${wins99(rb.combos99_wins_vs_baseline[m])}</td></tr>`).join('')
+      +'<tr class="legend-row"><td colspan="7">Wins are counted for MAPE · MAE · MSE · R², out of 30 splits and 99 store–product series.</td></tr>';
+  }
   const metrics=[['MAE',imp.mae],['MAPE',imp.mape],['MSE',imp.mse]];
   $('#improvement-bars').innerHTML=metrics.map(([name,value])=>`<div class="improve-item"><div class="improve-head"><span>${name} reduction</span><b>${value.toFixed(2)}%</b></div><div class="improve-track"><i style="width:${Math.max(0,Math.min(100,value*5))}%"></i></div></div>`).join('');
 }
@@ -166,9 +191,9 @@ async function loadBenchmark() {
 async function estimateStock() {
   const btn=$('#estimate-stock');setBusy(btn,true);
   try{
-    const d=await api(`/api/estimate-stock?season=${$('#estimate-season').value}&promo=${$('#estimate-promo').value}&units_sold=${$('#estimate-sales').value}`);
-    $('#estimated-inventory').textContent=fmt(d.estimated_inventory,1);
-    showToast('XGBoost inventory estimate generated.');
+    const d=await api(`/api/estimate-stock?model=${$('#estimate-model').value}&season=${$('#estimate-season').value}&promo=${$('#estimate-promo').value}&units_sold=${$('#estimate-sales').value}`);
+    countUp($('#estimated-inventory'),d.estimated_inventory,1,'',700); pop($('#estimated-inventory'));
+    showToast(`${d.model} inventory estimate generated.`);
   }catch(e){showToast(e.message);}finally{setBusy(btn,false);}
 }
 async function loadData() {
@@ -181,8 +206,14 @@ async function loadData() {
   $('#data-table-body').innerHTML=d.rows.length?d.rows.map(r=>`<tr><td>${r.Date}</td><td>${r['Store ID']}</td><td>${r['Product ID']}</td><td>${r.Category}</td><td>${fmt(r['Inventory Level'])}</td><td>${fmt(r['Units Sold'])}</td><td>${fmt(r['Units Ordered'])}</td><td>${fmt(r.Price,2)}</td><td>${fmt(r.Discount)}%</td><td>${r['Holiday/Promotion']?'YES':'NO'}</td><td>${r.Seasonality}</td></tr>`).join(''):'<tr><td colspan="11" class="table-loading">No matching records.</td></tr>';
   $('#export-link').href=`/api/export.csv?store=${store}&product=${product}`;
 }
+function setGreeting() {
+  const h=new Date().getHours();
+  const g=h<11?'Good morning.':h<15?'Good afternoon.':h<19?'Good evening.':'Good night.';
+  const el=$('#greeting'); if(el) el.textContent=g;
+}
 async function init() {
   initNavigation();
+  setGreeting();
   try{
     META=await api('/api/meta');
     optionsFor($('#overview-store'),META.stores); optionsFor($('#forecast-store'),META.stores); optionsFor($('#planner-store'),META.stores); optionsFor($('#data-store'),META.stores,'All stores');

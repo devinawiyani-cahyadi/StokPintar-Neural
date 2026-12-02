@@ -145,9 +145,21 @@
     }
     return node.l;
   }
+  // StokPintar Robust (stock_physics.py): p(stok=x | terjual=s) ∝ 1/x untuk max(s,lo) <= x <= hi
+  // prediksi = (1-w)·nilai harapan + w·median
+  function robustEstimate(s, rm) {
+    const start = Math.min(Math.max(Math.ceil(Math.max(s, rm.lo)), rm.lo), rm.hi);
+    let wsum = 0; for (let x = start; x <= rm.hi; x++) wsum += 1 / x;
+    const meanV = (rm.hi - start + 1) / wsum;
+    let acc = 0, median = rm.hi;
+    for (let x = start; x <= rm.hi; x++) { acc += 1 / x; if (acc >= wsum / 2) { median = x; break; } }
+    return (1 - rm.w_median) * meanV + rm.w_median * median;
+  }
   function estimate(q) {
     const season = int(q.get('season'), '1'), promo = int(q.get('promo'), '0'), units = Number(q.get('units_sold') ?? 100);
     if (![1, 2, 3, 4].includes(season) || ![0, 1].includes(promo) || !(units >= 0)) throw new ApiError('Input tidak valid.', 400);
+    const rm = PRE.report.paper_benchmark.robust_model;
+    if (q.get('model') === 'robust' && rm) return { estimated_inventory: round(robustEstimate(units, rm), 2), model: 'StokPintar Robust', scope: 'Research subset S001/P0009' };
     const x = [season, promo, units];
     const y = XGB.base_score + sum(XGB.trees.map(t => predictTree(t, x)));
     return { estimated_inventory: round(y, 2), model: 'XGBoost', scope: 'Research subset S001/P0009' };

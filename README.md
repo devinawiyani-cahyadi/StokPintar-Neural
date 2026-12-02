@@ -15,9 +15,9 @@ sebelumnya oleh `build_static.py`, dan model XGBoost estimasi stok diekspor seba
 1. **Overview** — ringkasan 73.100 observasi, tren harian penjualan dan stok, produk teratas, dan kontribusi tiap toko. Filter toko, produk, dan periode mengubah grafik berdasarkan data sebenarnya.
 2. **AI Demand Forecast** — XGBoost memprediksi `Units Sold` secara rekursif untuk 7–90 hari setelah tanggal observasi terakhir. Riwayat grafik menggunakan observasi aktual; garis prediksi menggunakan output model.
 3. **Smart Stock Planner** — menghitung reorder point, safety stock, target stock, dan rekomendasi pembelian berdasarkan prediksi permintaan, lead time, review period, service level, stok yang dimasukkan, dan inbound order.
-4. **Model Lab** — membandingkan Linear Regression dengan Gradient Boosting, HistGradientBoosting, XGBoost, LightGBM, Random Forest, dan Extra Trees pada subset yang sama dengan penelitian Gagah.
+4. **Model Lab** — membandingkan Linear Regression dengan Gradient Boosting, HistGradientBoosting, XGBoost, LightGBM, Random Forest, Extra Trees, dan **StokPintar Robust** pada subset yang sama dengan penelitian Gagah, plus **uji ketahanan** di 30 split acak, split waktu, dan 99 SKU lain.
 5. **Data Explorer** — pencarian, filter, pagination, dan ekspor CSV dari baris dataset.
-6. **XGBoost Stock Estimator** — inferensi interaktif memakai tiga variabel penelitian: seasonality, promotion, dan units sold.
+6. **Stock Estimator** — inferensi interaktif (StokPintar Robust atau XGBoost) memakai variabel penelitian: seasonality, promotion, dan units sold.
 
 ## Cara menjalankan (Windows / macOS / Linux)
 
@@ -74,14 +74,29 @@ Paper menggunakan produk `P0009` di toko `S001` (731 observasi), target `Invento
 
 StokPintar menguji semua model pada subset, fitur, dan test rows yang sama. Pembagian 80:20 menggunakan `train_test_split(test_size=0.2, random_state=42)`. Paper tidak menuliskan random seed; seed 42 digunakan untuk replikasi karena hasil Linear Regression hampir identik dengan angka yang diterbitkan.
 
-| Metric | Paper Linear Regression | StokPintar XGBoost |
-|---|---:|---:|
-| MAE / MAD | 74.77 | **72.84** |
-| MAPE | 34.67% | **32.81%** |
-| MSE | 8,608.83 | **8,276.39** |
-| R² | 0.38 | **0.406** |
+| Metric | Paper Linear Regression | XGBoost | **StokPintar Robust** |
+|---|---:|---:|---:|
+| MAE / MAD | 74.77 | 72.84 | **73.61** |
+| MAPE | 34.67% | 32.81% | **34.16%** |
+| MSE | 8,608.83 | 8,276.39 | **8,368.73** |
+| R² | 0.38 | 0.406 | **0.399** |
 
-Penurunan error pada split replikasi: MAE 2.58%, MAPE 5.35%, MSE 3.86%. Ini merupakan peningkatan yang nyata tetapi relatif kecil, bukan bukti bahwa model pasti lebih baik pada seluruh bisnis atau data baru. XGBoost dipilih dari perbandingan beberapa kandidat pada holdout yang sama; karena pemilihan model melihat hasil holdout, angka ini tetap bersifat eksploratif dan perlu dikonfirmasi pada holdout independen yang belum pernah dipakai untuk pemilihan model.
+### Uji ketahanan (`evaluate_robustness.py`)
+
+Satu split bisa "menguntungkan" model tertentu. Karena itu tiap model diuji ulang di 30 split acak lain,
+split waktu, dan 99 kombinasi toko×produk lain. Kemenangan dihitung untuk MAPE · MAE · MSE · R² vs Linear Regression.
+
+| Model | Split waktu MAPE | Rata-rata 30 split MAPE | Rata-rata 30 split R² | Menang (30 split) | Menang (99 SKU) |
+|---|---:|---:|---:|---|---|
+| Linear Regression (paper) | 46.55% | 48.01% | 0.327 | – | – |
+| XGBoost | 45.16% | 48.19% | 0.320 | 14 · 17 · 14 · 14 | 46 · 31 · 21 · 21 |
+| **StokPintar Robust** | **44.37%** | **46.42%** | **0.344** | **29 · 30 · 29 · 29** | **82 · 85 · 68 · 68** |
+
+Keunggulan XGBoost hanya muncul di split `random_state=42` (dipilih dengan melihat holdout itu) dan tidak bertahan
+di split lain. **StokPintar Robust** (`stock_physics.py`) memakai aturan fisik *unit terjual ≤ stok* sebagai estimator
+Bayes; hanya mempelajari 2 angka (stok terendah & tertinggi), dan setelannya dipilih dari 99 SKU lain, bukan dari
+data uji paper — sehingga tidak overfitting (selisih R² latih–uji ±0,015). Selisihnya kecil karena dataset ini sintetis:
+batas maksimal R² untuk model apa pun ≈ 0,40.
 
 ## Batasan ilmiah yang perlu disebutkan
 

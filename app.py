@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 
 from forecasting import read_dataset, generate_forecast
+from stock_physics import InventoryEstimator
 
 ROOT = Path(__file__).resolve().parent
 DATA_PATH = ROOT / "data" / "retail_store_inventory.csv"
@@ -268,6 +269,12 @@ class StokPintarHandler(BaseHTTPRequestHandler):
                 units_sold = float(query_value(q, "units_sold", "100"))
                 if season not in [1, 2, 3, 4] or promo not in [0, 1] or units_sold < 0:
                     return send_json(self, {"error": "Input tidak valid."}, 400)
+                if query_value(q, "model", "xgboost") == "robust" and "robust_model" in REPORT["paper_benchmark"]:
+                    rm = REPORT["paper_benchmark"]["robust_model"]
+                    est = InventoryEstimator()
+                    est.lo, est.hi = rm["lo"], rm["hi"]
+                    estimate = float(est.predict([units_sold])[0])
+                    return send_json(self, {"estimated_inventory": round(estimate, 2), "model": "StokPintar Robust", "scope": "Research subset S001/P0009"})
                 features = PAPER_ASSET["features"]
                 estimate = float(PAPER_MODEL.predict(pd.DataFrame([{
                     "season_code": season,
