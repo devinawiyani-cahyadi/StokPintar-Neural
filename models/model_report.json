@@ -1,0 +1,151 @@
+{
+  "generated_at": "2026-12-02T15:35:07",
+  "dataset": {
+    "file": "data/retail_store_inventory.csv",
+    "rows": 73100,
+    "columns": 15,
+    "stores": 5,
+    "products": 20,
+    "sku_store_pairs": 100,
+    "start_date": "2022-01-01",
+    "end_date": "2024-01-01",
+    "is_synthetic": true
+  },
+  "paper_benchmark": {
+    "paper": {
+      "title": "Penerapan Algoritma Regresi Linear Untuk Memprediksi Stok Inventaris Barang Berdasarkan Tren Musiman Dan Promosi Platform",
+      "authors": "Gagah Ibnu Mutho’illah & I Kadek Dwi Nuryana (2026)",
+      "sample": "S001 / P0009",
+      "rows": 731,
+      "train_rows": 584,
+      "test_rows": 147,
+      "split": "80:20 random split; random_state=42 untuk replikasi",
+      "features": [
+        "Seasonality (Spring=1, Summer=2, Autumn=3, Winter=4)",
+        "Holiday/Promotion",
+        "Units Sold"
+      ],
+      "target": "Inventory Level",
+      "reported_metrics": {
+        "mae": 74.77,
+        "mad": 74.77,
+        "mape": 34.67,
+        "mse": 8608.83,
+        "rmse": 92.78378091024314,
+        "r2": 0.38
+      },
+      "reproduced_linear_regression": {
+        "model": "Linear Regression (baseline)",
+        "mae": 74.77174205069245,
+        "mad": 74.77174205069245,
+        "mape": 34.672206451047984,
+        "mse": 8608.834391117793,
+        "rmse": 92.78380457341568,
+        "r2": 0.3817292894864923
+      }
+    },
+    "models": [
+      {
+        "model": "XGBoost",
+        "mae": 72.84211980080119,
+        "mad": 72.84211980080119,
+        "mape": 32.81469543744681,
+        "mse": 8276.393976131814,
+        "rmse": 90.97468865641594,
+        "r2": 0.4056045509027012
+      },
+      {
+        "model": "LightGBM",
+        "mae": 73.3945165144692,
+        "mad": 73.3945165144692,
+        "mape": 32.69815141803028,
+        "mse": 8624.803739254628,
+        "rmse": 92.86982146668868,
+        "r2": 0.3805824001667041
+      },
+      {
+        "model": "Hist. Gradient Boosting",
+        "mae": 74.38181933272996,
+        "mad": 74.38181933272996,
+        "mape": 33.12676323595002,
+        "mse": 8757.460430795947,
+        "rmse": 93.58130385283134,
+        "r2": 0.37105523967001186
+      },
+      {
+        "model": "Linear Regression (baseline)",
+        "mae": 74.77174205069245,
+        "mad": 74.77174205069245,
+        "mape": 34.672206451047984,
+        "mse": 8608.834391117793,
+        "rmse": 92.78380457341568,
+        "r2": 0.3817292894864923
+      },
+      {
+        "model": "Gradient Boosting",
+        "mae": 76.19901800553671,
+        "mad": 76.19901800553671,
+        "mape": 32.971972998622014,
+        "mse": 9225.348176020196,
+        "rmse": 96.04867607635306,
+        "r2": 0.33745239919966596
+      },
+      {
+        "model": "Random Forest",
+        "mae": 83.56630434651012,
+        "mad": 83.56630434651012,
+        "mape": 38.30915830049428,
+        "mse": 11307.812782853316,
+        "rmse": 106.33820001698973,
+        "r2": 0.18789360719707404
+      },
+      {
+        "model": "Extra Trees",
+        "mae": 91.61298752834468,
+        "mad": 91.61298752834468,
+        "mape": 41.68607490726967,
+        "mse": 14054.216776980453,
+        "rmse": 118.55048197700611,
+        "r2": -0.009348094949974017
+      }
+    ],
+    "best_model": "XGBoost",
+    "xgboost_improvement_vs_paper_pct": {
+      "mae": 2.578414068742558,
+      "mape": 5.351325533755967,
+      "mse": 3.861570316386613
+    },
+    "test_dates": {
+      "start": "2022-01-03",
+      "end": "2023-12-31"
+    }
+  },
+  "demand_forecast": {
+    "target": "Units Sold (daily demand)",
+    "evaluation": "Chronological 80:20 holdout across all store-product series",
+    "cutoff": "2023-08-08",
+    "training_rows": 55600,
+    "test_rows": 14700,
+    "xgboost": {
+      "mae": 88.90136448036246,
+      "mad": 88.90136448036246,
+      "mape": 5769683333.744542,
+      "mse": 11735.479181615334,
+      "rmse": 108.3304166963985,
+      "r2": -0.0020305682477612663,
+      "wape": 65.4218268581319,
+      "smape": 72.16915558307797
+    },
+    "sku_mean_baseline": {
+      "mae": 88.83185692262516,
+      "mad": 88.83185692262516,
+      "mape": 5748217685.158345,
+      "mse": 11735.715471263644,
+      "rmse": 108.33150728787837,
+      "r2": -0.0020507437725016953,
+      "wape": 65.37067678372976,
+      "smape": 72.14458699983645
+    },
+    "note": "Dataset has weak temporal signal; compare against the simple per-SKU mean before treating forecasts as reliable."
+  }
+}
