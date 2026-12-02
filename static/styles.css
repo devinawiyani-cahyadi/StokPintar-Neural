@@ -216,3 +216,8 @@ code{font-family:'DM Mono',monospace;color:#c4f36b;font-size:.95em}
 .ai-note[hidden]{display:none}
 #f-stock .field-label{grid-template-rows:20px auto}
 #f-stock .label-row,#f-stock .field-label{align-items:center}
+.ev-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.ev-summary>div{display:grid;gap:4px;padding:10px 12px;border-radius:9px;background:rgba(196,243,107,.05);border:1px solid rgba(196,243,107,.15)}
+.ev-summary b{color:#eef3f9;font-size:11px}.ev-summary span{font-size:10px;color:#a0afc1;line-height:1.6}.ev-summary span b{color:var(--lime)}
+.eval-card small b{font-weight:700}
+@media(max-width:700px){.ev-summary{grid-template-columns:1fr}}

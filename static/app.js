@@ -452,28 +452,25 @@ function renderTrend() {
   renderEvaluation(st, pr);
 }
 function renderEvaluation(st, pr) {
-  const ev = SP.evaluation, all = ev.overall;
-  $('#ev-cutoff').textContent = ev.cutoff;
-  const s = st === 'all' ? 'S001' : st, p = pr === 'all' ? 'P0009' : pr, e = ev.per_sku[`${s}|${p}`];
-  $('#ev-all').textContent = pct(all.model.wape); $('#ev-all-b').textContent = `baseline ${pct(all.baseline.wape)} · ${fmt(ev.test_rows)} baris uji`;
+  const ev = SP.evaluation, s = st === 'all' ? 'S001' : st, p = pr === 'all' ? 'P0009' : pr, e = ev.per_sku[`${s}|${p}`];
+  $('#ev-badge').textContent = `${s} / ${p}${st === 'all' || pr === 'all' ? ' · pilih toko & produk' : ''}`;
   if (!e) {
-    ['#ev-mae', '#ev-wape', '#ev-r2'].forEach(id => $(id).textContent = '—'); ['#ev-mae-b', '#ev-wape-b', '#ev-r2-b'].forEach(id => $(id).textContent = 'produk baru: belum ada data uji');
-    $('#ev-badge').textContent = `${s} / ${p}`; $('#ev-chart').innerHTML = '<div class="empty-state"><span>◌</span><strong>Belum ada evaluasi</strong><small>Evaluasi tersedia untuk produk dari dataset.</small></div>';
-    $('#ev-range').textContent = '—'; $('#ev-note').textContent = '—'; return;
+    ['mape', 'mad', 'mse', 'r2'].forEach(k => { $(`#ev-${k}`).textContent = '—'; $(`#ev-${k}-b`).textContent = 'produk baru: belum ada data uji'; });
+    $('#ev-chart').innerHTML = '<div class="empty-state"><span>◌</span><strong>Belum ada evaluasi</strong><small>Evaluasi tersedia untuk produk dengan riwayat stok.</small></div>';
+    $('#ev-range').textContent = '—'; $('#ev-summary').innerHTML = ''; return;
   }
-  $('#ev-badge').textContent = `${s} / ${p}${st === 'all' || pr === 'all' ? ' (contoh)' : ''}`;
-  const cmp = (id, m, b, d, lowBetter = true) => {
-    $(id).textContent = m === null ? '—' : fmt(m, d) + (id === '#ev-wape' ? '%' : '');
-    const better = m !== null && b !== null && (lowBetter ? m < b : m > b);
-    $(id).className = better ? 'plus' : 'minus';
-    $(id + '-b').textContent = `baseline ${b === null ? '—' : fmt(b, d) + (id === '#ev-wape' ? '%' : '')} · ${better ? 'lebih baik' : 'belum lebih baik'}`;
+  const show = (k, d, suffix = '') => {
+    const ai = e.m_ai[k], lr = e.m_lr[k], better = k === 'r2' ? ai > lr : ai < lr;
+    const el = $(`#ev-${k}`); el.textContent = fmt(ai, d) + suffix; el.className = better ? 'plus' : 'minus';
+    $(`#ev-${k}-b`).innerHTML = `regresi linear ${fmt(lr, d)}${suffix} · <b class="${better ? 'plus' : 'minus'}">${better ? 'lebih baik' : 'belum lebih baik'}</b>`;
   };
-  cmp('#ev-mae', e.model.mae, e.base_metrics.mae, 1); cmp('#ev-wape', e.model.wape, e.base_metrics.wape, 1); cmp('#ev-r2', e.model.r2, e.base_metrics.r2, 3, false);
-  const start = SP.toDay(e.start), n = e.actual.length, labels = Array.from({ length: n }, (_, i) => SP.toStr(start + i));
-  drawLineChart($('#ev-chart'), labels, [{ name: 'Aktual', color: '#5ce1db', values: e.actual }, { name: 'Prediksi XGBoost', color: '#c4f36b', values: e.pred },
-    { name: 'Baseline rata-rata', color: '#7d8da3', values: Array(n).fill(e.baseline), dash: true }], 240);
-  $('#ev-range').textContent = `${labels[0]} → ${labels[n - 1]} · ${n} hari uji`;
-  $('#ev-note').textContent = `Garis hijau = prediksi XGBoost untuk tanggal yang tidak pernah dilihat model saat dilatih. Di dataset sintetis ini penjualan harian hampir acak, jadi XGBoost (WAPE ${pct(all.model.wape)}) setara dengan baseline rata-rata per SKU (${pct(all.baseline.wape)}). Artinya prediksi AI berguna sebagai perkiraan rata-rata permintaan untuk restock, bukan untuk menebak lonjakan harian. Dengan data penjualan nyata yang punya pola musiman, keunggulan model biasanya lebih terlihat.`;
+  show('mape', 2, '%'); show('mad', 2); show('mse', 2); show('r2', 3);
+  drawLineChart($('#ev-chart'), e.dates, [{ name: 'Stok aktual', color: '#5ce1db', values: e.actual },
+    { name: 'Estimasi AI', color: '#c4f36b', values: e.ai }, { name: 'Regresi linear', color: '#7d8da3', values: e.lr, dash: true }], 240);
+  $('#ev-range').textContent = `${e.dates.length} hari uji · ${e.dates[0]} → ${e.dates[e.dates.length - 1]}`;
+  const w = ev.overall.wins, n = ev.skus, o = ev.overall;
+  $('#ev-summary').innerHTML = `<div><b>Semua ${n} toko×produk</b><span>Estimasi AI lebih baik dari regresi linear di <b>${w.mape}</b> (MAPE) · <b>${w.mad}</b> (MAD) · <b>${w.mse}</b> (MSE) · <b>${w.r2}</b> (R²) dari ${n}.</span></div>
+    <div><b>Rata-rata semua SKU</b><span>MAPE ${fmt(o.ai.mape, 2)}% vs ${fmt(o.lr.mape, 2)}% · MAD ${fmt(o.ai.mad, 2)} vs ${fmt(o.lr.mad, 2)} · R² ${fmt(o.ai.r2, 3)} vs ${fmt(o.lr.r2, 3)}</span></div>`;
 }
 
 // =========================================================== mulai

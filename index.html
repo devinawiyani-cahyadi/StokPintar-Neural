@@ -232,16 +232,16 @@
         <article class="panel"><div class="panel-heading"><div><div class="eyebrow">POLA MINGGUAN</div><h2>Rata-rata per hari</h2><p>Unit terjual rata-rata per hari dalam seminggu.</p></div></div><div id="t-dow" class="bar-list"></div></article>
       </div>
       <article class="panel">
-        <div class="panel-heading"><div><div class="eyebrow">EVALUASI PREDIKSI</div><h2>Seberapa tepat prediksi AI?</h2><p id="ev-sub">Model dilatih ulang hanya dengan data sebelum <b id="ev-cutoff">—</b>, lalu diuji pada tanggal setelahnya (holdout kronologis) — dibandingkan dengan baseline rata-rata per SKU.</p></div><span class="small-badge" id="ev-badge">—</span></div>
+        <div class="panel-heading"><div><div class="eyebrow">EVALUASI PREDIKSI</div><h2>Seberapa tepat Estimasi AI stok?</h2><p>Estimasi AI (menu Manajemen Stok) diuji pada data yang tidak dipakai saat belajar, lalu dibandingkan dengan <b>regresi linear</b> — metode pada jurnal pembanding — di data uji yang sama.</p></div><span class="small-badge" id="ev-badge">—</span></div>
         <div class="eval-grid">
-          <div class="eval-card"><span>MAE ↓</span><strong id="ev-mae">—</strong><small id="ev-mae-b">—</small></div>
-          <div class="eval-card"><span>WAPE ↓</span><strong id="ev-wape">—</strong><small id="ev-wape-b">—</small></div>
+          <div class="eval-card"><span>MAPE ↓</span><strong id="ev-mape">—</strong><small id="ev-mape-b">—</small></div>
+          <div class="eval-card"><span>MAD ↓</span><strong id="ev-mad">—</strong><small id="ev-mad-b">—</small></div>
+          <div class="eval-card"><span>MSE ↓</span><strong id="ev-mse">—</strong><small id="ev-mse-b">—</small></div>
           <div class="eval-card"><span>R² ↑</span><strong id="ev-r2">—</strong><small id="ev-r2-b">—</small></div>
-          <div class="eval-card"><span>SEMUA SKU · WAPE</span><strong id="ev-all">—</strong><small id="ev-all-b">—</small></div>
         </div>
         <div id="ev-chart" class="chart-area"></div>
-        <div class="chart-foot"><span><i class="dot-cyan"></i> Aktual · <i class="dot-lime"></i> Prediksi XGBoost · <i class="dot-grey"></i> Baseline rata-rata</span><span id="ev-range">—</span></div>
-        <div class="caution-panel inner"><span class="caution-icon">!</span><div><strong>Cara membaca</strong><p id="ev-note">—</p></div></div>
+        <div class="chart-foot"><span><i class="dot-cyan"></i> Stok aktual · <i class="dot-lime"></i> Estimasi AI · <i class="dot-grey"></i> Regresi linear</span><span id="ev-range">—</span></div>
+        <div class="ev-summary" id="ev-summary"></div>
       </article>
     </section>
 

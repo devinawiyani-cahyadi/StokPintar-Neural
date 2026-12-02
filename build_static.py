@@ -5,9 +5,9 @@ Aplikasi web berjalan penuh di browser (web/engine.js), jadi file ini menyiapkan
   - web/demand_xgb.json : model XGBoost peramalan permintaan (pohon-pohon JSON) + kode toko/produk.
                           Dievaluasi di browser secara rekursif -> hasil sama dengan forecasting.py,
                           dan ikut memakai data penjualan baru yang diinput pengguna.
-  - web/evaluation.json : evaluasi jujur model peramalan pada holdout kronologis (20% tanggal terakhir):
-                          model dilatih ulang HANYA dengan data sebelum cutoff, lalu dibandingkan dengan
-                          baseline rata-rata per SKU. Dipakai di menu Riwayat & Tren.
+  - web/evaluation.json : evaluasi Estimasi AI stok (StokPintar Robust, stock_physics.py) vs regresi linear
+                          (metode jurnal Gagah & Nuryana 2026) dengan protokol jurnal: split acak 80:20,
+                          random_state=42, per toko x produk. Dipakai di menu Riwayat & Tren.
   - web/report.json     : ringkasan dataset & metrik dari models/model_report.json.
 
 Jalankan ulang setelah `python train_models.py`:
@@ -21,7 +21,11 @@ import numpy as np
 import pandas as pd
 from xgboost import XGBRegressor
 
+from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import train_test_split
+
 from forecasting import DEMAND_FEATURES, generate_forecast, make_demand_training_frame, read_dataset
+from stock_physics import InventoryEstimator
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "web"
@@ -65,6 +69,12 @@ def metrics(y, p):
             "r2": float(1 - ((y - p) ** 2).sum() / ss) if ss > 0 else None}
 
 
+def stock_metrics(y, p):
+    y, p = np.asarray(y, float), np.asarray(p, float)
+    return {"mape": float(np.mean(np.abs((y - p) / y)) * 100), "mad": float(np.mean(np.abs(y - p))),
+            "mse": float(np.mean((y - p) ** 2)), "r2": float(1 - ((y - p) ** 2).sum() / ((y - y.mean()) ** 2).sum())}
+
+
 def main():
     df = read_dataset(ROOT / "data" / "retail_store_inventory.csv")
     demand = joblib.load(ROOT / "models" / "demand_xgboost.joblib")
@@ -86,39 +96,38 @@ def main():
         f = generate_forecast(df, demand["model"], st, pr, demand["store_codes"], demand["product_codes"], 30, demand["residual_rmse"])
         ref[f"{st}|{pr}"] = [p["demand"] for p in f["predictions"]]
 
-    # 2) evaluasi holdout kronologis (model dilatih ulang tanpa data uji)
-    dates = np.sort(df["Date"].unique())
-    cutoff = pd.Timestamp(dates[int(len(dates) * 0.8)])
-    tr, te = frame["Date"] < cutoff, frame["Date"] >= cutoff
-    X, y = frame[DEMAND_FEATURES].astype(float), frame["Units Sold"].astype(float)
-    hold = XGBRegressor(**DEMAND_PARAMS).fit(X[tr], y[tr])
-    pred = np.maximum(0, hold.predict(X[te]))
-    test = frame.loc[te, ["Date", "Store ID", "Product ID", "Units Sold"]].copy()
-    test["pred"] = pred
-    means = frame.loc[tr].groupby(["Store ID", "Product ID"])["Units Sold"].mean()
-    test["base"] = [means[(s, p)] for s, p in zip(test["Store ID"], test["Product ID"])]
-    per = {}
-    for (st, pr), g in test.groupby(["Store ID", "Product ID"]):
-        g = g.sort_values("Date")
-        per[f"{st}|{pr}"] = {"start": g["Date"].iloc[0].strftime("%Y-%m-%d"),
-                             "actual": g["Units Sold"].astype(int).tolist(),
-                             "pred": np.round(g["pred"].to_numpy(), 1).tolist(),
-                             "baseline": round(float(g["base"].iloc[0]), 1),
-                             "model": metrics(g["Units Sold"], g["pred"]),
-                             "base_metrics": metrics(g["Units Sold"], g["base"])}
-    evaluation = {"cutoff": cutoff.strftime("%Y-%m-%d"), "train_rows": int(tr.sum()), "test_rows": int(te.sum()),
-                  "overall": {"model": metrics(test["Units Sold"], test["pred"]),
-                              "baseline": metrics(test["Units Sold"], test["base"])},
-                  "per_sku": per}
+    # 2) evaluasi Estimasi AI stok vs regresi linear (protokol jurnal), untuk tiap toko x produk
+    season = {"Spring": 1, "Summer": 2, "Autumn": 3, "Winter": 4}
+    feats = ["season_code", "Holiday/Promotion", "Units Sold"]
+    per, wins, mean_ai, mean_lr = {}, {k: 0 for k in ("mape", "mad", "mse", "r2")}, [], []
+    for (st, pr), g in df.groupby(["Store ID", "Product ID"]):
+        g = g.sort_values("Date").reset_index(drop=True)
+        g["season_code"] = g["Seasonality"].map(season)
+        tr, te = train_test_split(np.arange(len(g)), test_size=0.2, random_state=42)
+        te = np.sort(te)
+        y = g["Inventory Level"].to_numpy(float)
+        ai = InventoryEstimator().fit(g["Units Sold"].to_numpy(float)[tr], y[tr]).predict(g["Units Sold"].to_numpy(float)[te])
+        lr = LinearRegression().fit(g.loc[tr, feats], y[tr]).predict(g.loc[te, feats])
+        m_ai, m_lr = stock_metrics(y[te], ai), stock_metrics(y[te], lr)
+        for k in wins:
+            wins[k] += int(m_ai[k] > m_lr[k] if k == "r2" else m_ai[k] < m_lr[k])
+        mean_ai.append(m_ai); mean_lr.append(m_lr)
+        per[f"{st}|{pr}"] = {"dates": g.loc[te, "Date"].dt.strftime("%Y-%m-%d").tolist(), "actual": y[te].astype(int).tolist(),
+                             "ai": np.round(ai, 1).tolist(), "lr": np.round(lr, 1).tolist(), "m_ai": m_ai, "m_lr": m_lr}
+    avg = lambda rows: {k: float(np.mean([r[k] for r in rows])) for k in rows[0]}
+    evaluation = {"protocol": "split acak 80:20, random_state=42 (sama dengan jurnal)", "skus": len(per),
+                  "overall": {"ai": avg(mean_ai), "lr": avg(mean_lr), "wins": wins}, "per_sku": per}
     (OUT / "evaluation.json").write_text(json.dumps(evaluation, separators=(",", ":")), encoding="utf-8")
+    p9 = per["S001|P0009"]
+    assert abs(p9["m_lr"]["mape"] - 34.67) < 0.01, "reproduksi jurnal tidak cocok"
 
     (OUT / "report.json").write_text(json.dumps({"dataset": report["dataset"], "demand_forecast": report["demand_forecast"],
                                                  "reference_forecasts": ref}, ensure_ascii=False, indent=1), encoding="utf-8")
     for old in ("precomputed.json", "paper_xgb.json", "static_api.js"):
         (OUT / old).unlink(missing_ok=True)
-    print(f"OK: model peramalan {len(exp['trees'])} pohon (selisih maks {err:.1e}); "
-          f"holdout {evaluation['test_rows']} baris, WAPE model {evaluation['overall']['model']['wape']:.2f}% "
-          f"vs baseline {evaluation['overall']['baseline']['wape']:.2f}%")
+    print(f"OK: model peramalan {len(exp['trees'])} pohon (selisih maks {err:.1e}); S001/P0009 Estimasi AI "
+          f"MAPE {p9['m_ai']['mape']:.2f}% MAD {p9['m_ai']['mad']:.2f} vs regresi linear MAPE {p9['m_lr']['mape']:.2f}% "
+          f"MAD {p9['m_lr']['mad']:.2f}; menang di {evaluation['overall']['wins']} dari {len(per)} SKU")
 
 
 if __name__ == "__main__":
