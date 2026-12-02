@@ -453,6 +453,7 @@ function renderTrend() {
 }
 function renderEvaluation(st, pr) {
   const ev = SP.evaluation, s = st === 'all' ? 'S001' : st, p = pr === 'all' ? 'P0009' : pr, e = ev.per_sku[`${s}|${p}`];
+  if (e && !e.m_ai) { showToast('Versi lama tersimpan di browser. Tekan Ctrl + F5 untuk memuat ulang.'); return; }
   $('#ev-badge').textContent = `${s} / ${p}${st === 'all' || pr === 'all' ? ' · pilih toko & produk' : ''}`;
   if (!e) {
     ['mape', 'mad', 'mse', 'r2'].forEach(k => { $(`#ev-${k}`).textContent = '—'; $(`#ev-${k}-b`).textContent = 'produk baru: belum ada data uji'; });

@@ -75,6 +75,18 @@ def stock_metrics(y, p):
             "mse": float(np.mean((y - p) ** 2)), "r2": float(1 - ((y - p) ** 2).sum() / ((y - y.mean()) ** 2).sum())}
 
 
+def stamp_version():
+    """Ganti ?v=... di index.html dengan sidik isi file, supaya browser selalu memuat versi terbaru."""
+    import hashlib, re
+    h = hashlib.sha1()
+    for f in ["static/app.js", "static/styles.css", "web/engine.js", "web/demand_xgb.json", "web/evaluation.json", "web/report.json"]:
+        h.update((ROOT / f).read_bytes())
+    ver = h.hexdigest()[:10]
+    idx = ROOT / "index.html"
+    idx.write_text(re.sub(r"\?v=[0-9a-zA-Z]+", f"?v={ver}", idx.read_text(encoding="utf-8")), encoding="utf-8")
+    return ver
+
+
 def main():
     df = read_dataset(ROOT / "data" / "retail_store_inventory.csv")
     demand = joblib.load(ROOT / "models" / "demand_xgboost.joblib")
@@ -125,6 +137,7 @@ def main():
                                                  "reference_forecasts": ref}, ensure_ascii=False, indent=1), encoding="utf-8")
     for old in ("precomputed.json", "paper_xgb.json", "static_api.js"):
         (OUT / old).unlink(missing_ok=True)
+    print("versi web:", stamp_version())
     print(f"OK: model peramalan {len(exp['trees'])} pohon (selisih maks {err:.1e}); S001/P0009 Estimasi AI "
           f"MAPE {p9['m_ai']['mape']:.2f}% MAD {p9['m_ai']['mad']:.2f} vs regresi linear MAPE {p9['m_lr']['mape']:.2f}% "
           f"MAD {p9['m_lr']['mad']:.2f}; menang di {evaluation['overall']['wins']} dari {len(per)} SKU")

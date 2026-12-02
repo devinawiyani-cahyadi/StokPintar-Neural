@@ -6,6 +6,9 @@
 window.SP = (function () {
   'use strict';
   const KEY = 'stokpintar_neural_v1';
+  // versi file (dari ?v=... di index.html) supaya browser tidak mencampur file lama & baru
+  const VER = (document.currentScript && new URL(document.currentScript.src).searchParams.get('v')) || '';
+  const withV = u => VER ? `${u}?v=${VER}` : u;
   const DAY = 86400000;
   const toDay = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / DAY;
   const toStr = d => new Date(d * DAY).toISOString().slice(0, 10);
@@ -33,10 +36,10 @@ window.SP = (function () {
   // ----------------------------------------------------------------- muat
   async function load(base = '') {
     const [csv, model, ev, rep] = await Promise.all([
-      fetch(base + 'data/retail_store_inventory.csv').then(r => r.text()),
-      fetch(base + 'web/demand_xgb.json').then(r => r.json()),
-      fetch(base + 'web/evaluation.json').then(r => r.json()),
-      fetch(base + 'web/report.json').then(r => r.json()),
+      fetch(withV(base + 'data/retail_store_inventory.csv')).then(r => r.text()),
+      fetch(withV(base + 'web/demand_xgb.json')).then(r => r.json()),
+      fetch(withV(base + 'web/evaluation.json')).then(r => r.json()),
+      fetch(withV(base + 'web/report.json')).then(r => r.json()),
     ]);
     const lines = csv.replace(/^﻿/, '').split(/\r?\n/).filter(Boolean);
     HEADER = lines[0];
