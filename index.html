@@ -144,10 +144,11 @@
           <form id="f-stock" class="form-grid" novalidate>
             <label class="field-label">Toko<select name="store" class="field-input sel-store"></select></label>
             <label class="field-label">Produk<select name="product" class="field-input sel-product"></select></label>
-            <label class="field-label">Stok aktual (unit)<input type="number" name="actual" class="field-input" min="0" step="1" required></label>
+            <label class="field-label"><span class="label-row">Stok aktual (unit)<button type="button" class="ai-chip" id="ai-estimate" title="Perkirakan stok dari penjualan terakhir">✦ Estimasi AI</button></span><input type="number" name="actual" class="field-input" min="0" step="1" required></label>
             <label class="field-label">Stok minimum<input type="number" name="min" class="field-input" min="0" step="1" required></label>
             <label class="field-label">Lead time (hari)<input type="number" name="lead" class="field-input" min="0" max="60" step="1" required></label>
-            <div class="field-info"><span>ⓘ</span> Stok minimum = batas aman sebelum muncul peringatan. Lead time = lama barang datang setelah dipesan.</div>
+            <div class="ai-note span-2" id="ai-note" hidden></div>
+            <div class="field-info"><span>ⓘ</span> Stok minimum = batas aman sebelum muncul peringatan. Lead time = lama barang datang setelah dipesan. Belum hitung stok fisik? Pakai tombol Estimasi AI.</div>
             <button class="primary-button full-button span-2">Simpan pengaturan stok <span>✓</span></button>
           </form>
         </article>

@@ -323,6 +323,18 @@ function renderMoves() {
 function fillStockForm() {
   const f = $('#f-stock'), s = SP.stockOf(f.store.value, f.product.value);
   f.actual.value = s.actual; f.min.value = s.min; f.lead.value = s.lead;
+  $('#ai-note').hidden = true;
+  $('#ai-estimate').disabled = SP.series(f.store.value, f.product.value).filter(r => r.inv !== null && r.inv !== undefined).length < 30;
+}
+function aiEstimate() {
+  const f = $('#f-stock'), s = SP.series(f.store.value, f.product.value), last = s[s.length - 1];
+  const est = last ? SP.estimateStock(f.store.value, f.product.value, last.sold) : null;
+  if (!est) { showToast('Estimasi AI butuh minimal 30 hari riwayat stok untuk produk ini.'); return; }
+  const v = Math.round(est.value);
+  f.actual.value = v; pop(f.actual);
+  const note = $('#ai-note');
+  note.innerHTML = `✦ Perkiraan AI: <b>${fmt(v)} unit</b> — dari penjualan terakhir ${fmt(last.sold)} unit (${last.date}). Stok tidak mungkin kurang dari unit yang terjual. Klik <b>Simpan</b> untuk memakai angka ini, atau ganti dengan hasil hitung fisik.`;
+  note.hidden = false;
 }
 function updateMovePreview() {
   const f = $('#f-move'), s = SP.stockOf(f.store.value, f.product.value), q = Math.abs(+f.qty.value || 0), type = f.type.value;
@@ -333,6 +345,7 @@ function updateMovePreview() {
 function bindStock() {
   const fs = $('#f-stock'), fm = $('#f-move');
   [fs.store, fs.product].forEach(el => el.addEventListener('change', fillStockForm));
+  $('#ai-estimate').onclick = aiEstimate;
   fs.addEventListener('submit', e => {
     e.preventDefault();
     const a = +fs.actual.value, m = +fs.min.value, l = +fs.lead.value;

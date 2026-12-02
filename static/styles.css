@@ -206,3 +206,13 @@ code{font-family:'DM Mono',monospace;color:#c4f36b;font-size:.95em}
 #page-stok .table-wrap,#page-data .panel:not(.data-panel) .table-wrap{max-height:460px;overflow:auto}
 #page-stok .data-table thead th,#page-data .data-table thead th{position:sticky;top:0;z-index:2;background:#0f1b2c}
 @media(max-width:700px){#page-stok .table-wrap,#page-data .panel:not(.data-panel) .table-wrap{max-height:380px}}
+
+/* ===== Estimasi stok AI ===== */
+.label-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ai-chip{border:1px solid rgba(196,243,107,.35);background:rgba(196,243,107,.08);color:var(--lime);font:700 9px Manrope;padding:3px 8px;border-radius:999px;cursor:pointer;transition:background .2s,transform .2s}
+.ai-chip:hover{background:rgba(196,243,107,.18);transform:translateY(-1px)}
+.ai-chip:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.ai-note{font-size:11px;line-height:1.6;color:#cfdae7;padding:10px 12px;border-radius:9px;background:rgba(196,243,107,.06);border:1px solid rgba(196,243,107,.2)}
+.ai-note[hidden]{display:none}
+#f-stock .field-label{grid-template-rows:20px auto}
+#f-stock .label-row,#f-stock .field-label{align-items:center}

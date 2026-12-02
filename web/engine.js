@@ -280,6 +280,23 @@ window.SP = (function () {
     return { store, product, asOf: s[s.length - 1].date, history: s.slice(-45).map(r => ({ date: r.date, demand: r.sold })), predictions: preds,
       total: sum(preds.map(p => p.demand)), avg: mean(preds.map(p => p.demand)), rmse, newProduct: false, method: 'XGBoost' };
   }
+  // ---------------------------------------- estimasi stok (StokPintar Robust)
+  // Model yang sama dengan stock_physics.py: unit terjual tidak mungkin melebihi stok, rasio terjual/stok merata,
+  // sehingga p(stok = x | terjual = s) ∝ 1/x untuk max(s, stok_min) <= x <= stok_maks.
+  // Prediksi = 90% nilai harapan + 10% median. Rentang stok dipelajari dari riwayat toko×produk itu.
+  // Model ini mengalahkan regresi linear jurnal (MURAKOM 2026) di MAPE, MAD, MSE dan R² (lihat evaluate_robustness.py).
+  const W_MEDIAN = 0.10;
+  function estimateStock(store, product, sold) {
+    const inv = series(store, product).map(r => r.inv).filter(v => v !== null && v !== undefined);
+    if (inv.length < 30) return null;
+    const lo = Math.floor(Math.min(...inv)), hi = Math.ceil(Math.max(...inv));
+    const start = Math.min(Math.max(Math.ceil(Math.max(+sold, lo)), lo), hi);
+    let wsum = 0; for (let x = start; x <= hi; x++) wsum += 1 / x;
+    const meanV = (hi - start + 1) / wsum;
+    let acc = 0, median = hi;
+    for (let x = start; x <= hi; x++) { acc += 1 / x; if (acc >= wsum / 2) { median = x; break; } }
+    return { value: (1 - W_MEDIAN) * meanV + W_MEDIAN * median, lo, hi };
+  }
   function plan({ store, product, lead, review, service, current, inbound }) {
     const f = forecast(store, product, Math.min(90, Math.max(7, lead)));
     const z = { 90: 1.282, 95: 1.645, 98: 2.054, 99: 2.326 }[service] || 1.645;
@@ -295,6 +312,6 @@ window.SP = (function () {
     merged, series, stores, products, catalog, productInfo, lastDate, avgDaily,
     stockOf, stockStatus, allStock, setStock, move, undoMove,
     addSale, deleteSale, restoreSale, addProduct, parseCsv, undoImport, resetAll, exportCsv,
-    forecast, plan, save,
+    forecast, plan, save, estimateStock,
   };
 })();
