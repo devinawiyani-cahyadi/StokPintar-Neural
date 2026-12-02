@@ -77,17 +77,56 @@ function drawLineChart(el, labels, series, height=235) {
     s.values.forEach((v,i)=>{if(v===null||v===undefined||!Number.isFinite(Number(v))){started=false;return;}d+=`${started?'L':'M'} ${x(i).toFixed(1)} ${y(Number(v)).toFixed(1)} `;started=true;});
     paths+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" ${s.dash?'stroke-dasharray="7 6" class="fade-line"':'pathLength="1" class="draw-line"'}/>`;
   });
-  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Data chart">${grid}${ticks}${paths}</svg>`;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Data chart">${grid}${ticks}${paths}`+
+    `<line class="hover-guide" x1="0" x2="0" y1="${T}" y2="${T+plotH}"/>`+
+    series.map((s,i)=>`<circle class="hover-dot" data-s="${i}" r="5" fill="${s.color}"/>`).join('')+
+    `<rect class="hover-capture" x="${L}" y="0" width="${plotW}" height="${H}"/></svg><div class="chart-tip" role="status" aria-live="polite"></div>`;
+  attachChartHover(el,labels,series,{W,L,plotW,x,y});
+}
+// Tooltip grafik: arahkan kursor / sentuh grafik untuk melihat tanggal & nilai tiap garis
+function attachChartHover(el,labels,series,g){
+  const svg=el.querySelector('svg'),guide=svg.querySelector('.hover-guide'),tip=el.querySelector('.chart-tip');
+  const dots=[...svg.querySelectorAll('.hover-dot')],cap=svg.querySelector('.hover-capture');
+  const n=labels.length;
+  const fmtV=v=>fmt(v,Number.isInteger(Number(v))?0:1);
+  function show(clientX){
+    const r=svg.getBoundingClientRect(); if(!r.width) return;
+    const vx=(clientX-r.left)/r.width*g.W;
+    const i=Math.max(0,Math.min(n-1,Math.round((vx-g.L)/g.plotW*(n-1))));
+    const rows=[]; let topY=Infinity;
+    series.forEach((s,k)=>{
+      const v=s.values[i], ok=v!==null&&v!==undefined&&Number.isFinite(Number(v));
+      dots[k].style.display=ok?'block':'none';
+      if(ok){const yy=g.y(Number(v));dots[k].setAttribute('cx',g.x(i));dots[k].setAttribute('cy',yy);topY=Math.min(topY,yy);
+        rows.push(`<div class="tip-row"><i style="background:${s.color}"></i><span>${s.name}</span><b>${fmtV(v)}</b></div>`);}
+    });
+    if(!rows.length){hide();return;}
+    guide.setAttribute('x1',g.x(i));guide.setAttribute('x2',g.x(i));guide.style.display='block';
+    tip.innerHTML=`<div class="tip-date">${labels[i]}</div>${rows.join('')}`;
+    const scale=r.width/g.W, px=g.x(i)*scale, er=el.getBoundingClientRect(), off=r.left-er.left;
+    tip.classList.add('show');
+    const tw=tip.offsetWidth, flip=px+tw+18>r.width;
+    const left=off+(flip?px-tw-12:px+12);
+    tip.style.left=`${Math.max(4,Math.min(left,el.clientWidth-tw-4))}px`;
+    tip.style.top=`${Math.max(4,(r.top-er.top)+topY*scale-tip.offsetHeight/2)}px`;
+  }
+  function hide(){tip.classList.remove('show');guide.style.display='none';dots.forEach(d=>d.style.display='none');}
+  cap.addEventListener('pointermove',e=>show(e.clientX));
+  cap.addEventListener('pointerdown',e=>show(e.clientX));
+  // mouse: sembunyikan saat kursor keluar; layar sentuh: tetap tampil sampai mengetuk di luar grafik
+  cap.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hide();});
+  document.addEventListener('pointerdown',e=>{if(!el.contains(e.target))hide();});
+  hide();
 }
 function drawBars(el, items, color='linear-gradient(90deg,#5ce1db,#b9f16e)') {
   if(!el) return;
   if(!items?.length){el.innerHTML='<div class="empty-state">No records</div>';return;}
   const max=Math.max(...items.map(x=>x.value),1);
-  el.innerHTML=items.map((x,i)=>`<div class="bar-item" style="--i:${i}"><div class="bar-item-top"><span>${x.name}</span><span>${fmt(x.value)}</span></div><div class="bar-track"><div class="bar-fill" style="width:${Math.max(2,x.value/max*100)}%"></div></div></div>`).join('');
+  el.innerHTML=items.map((x,i)=>`<div class="bar-item" style="--i:${i}" title="${x.name}: ${fmt(x.value)} units (${(x.value/max*100).toFixed(1)}% of top product)"><div class="bar-item-top"><span>${x.name}</span><span>${fmt(x.value)}</span></div><div class="bar-track"><div class="bar-fill" style="width:${Math.max(2,x.value/max*100)}%"></div></div></div>`).join('');
 }
 function drawStoreBars(items) {
   const el=$('#store-bars'); if(!el)return; const max=Math.max(...items.map(x=>x.value),1);
-  el.innerHTML=items.map((x,i)=>`<div class="store-bar" style="--i:${i}"><b>${(x.value/max*100).toFixed(0)}%</b><i style="height:${Math.max(8,x.value/max*92)}%"></i><span>${x.name}</span></div>`).join('');
+  el.innerHTML=items.map((x,i)=>`<div class="store-bar" style="--i:${i}" data-tip="${x.name} · ${fmt(x.value)} units" tabindex="0"><b>${(x.value/max*100).toFixed(0)}%</b><i style="height:${Math.max(8,x.value/max*92)}%"></i><span>${x.name}</span></div>`).join('');
 }
 async function loadOverview() {
   const store=$('#overview-store')?.value || 'S001';

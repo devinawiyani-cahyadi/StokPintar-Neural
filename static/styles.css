@@ -52,3 +52,22 @@
 .model-lab-grid>*,.dashboard-grid>*,.bottom-grid>*,.forecast-layout>*,.planner-layout>*,.forecast-main,.planner-results{min-width:0}
 @media(max-width:950px){.model-lab-grid{grid-template-columns:minmax(0,1fr)}}
 .data-table .legend-row td{color:#71849b;font-size:10px;font-weight:400;white-space:normal;border-bottom:none}
+
+/* ===== StokPintar: tooltip grafik ===== */
+.chart-area{position:relative}
+.hover-capture{fill:transparent;cursor:crosshair;touch-action:pan-y}
+.hover-guide{stroke:rgba(196,243,107,.55);stroke-width:1.2;stroke-dasharray:3 4;pointer-events:none;display:none}
+.hover-dot{stroke:#0b1220;stroke-width:2.5;pointer-events:none;display:none;filter:drop-shadow(0 0 6px rgba(92,225,219,.6))}
+.chart-tip{position:absolute;z-index:5;pointer-events:none;min-width:150px;padding:9px 11px;border-radius:11px;background:rgba(10,17,30,.94);border:1px solid rgba(151,175,205,.22);box-shadow:0 14px 34px -14px rgba(0,0,0,.8);backdrop-filter:blur(6px);opacity:0;transform:translateY(4px);transition:opacity .15s ease,transform .15s ease,left .08s linear,top .08s linear}
+.chart-tip.show{opacity:1;transform:none}
+.tip-date{font:10px 'DM Mono',monospace;color:#8fa2b9;letter-spacing:.6px;margin-bottom:6px}
+.tip-row{display:flex;align-items:center;gap:7px;font-size:12px;color:#cfdae7;line-height:1.7}
+.tip-row i{width:8px;height:8px;border-radius:50%;flex:none}
+.tip-row b{margin-left:auto;padding-left:14px;color:#f3f7fc;font-weight:700}
+.store-bar{position:relative}
+/* tooltip bar toko hanya dibuat saat disorot, supaya tidak menambah lebar halaman di HP */
+.store-bar[data-tip]:hover::after,.store-bar[data-tip]:focus::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;color:#eef3f9;background:rgba(10,17,30,.94);border:1px solid rgba(151,175,205,.22);padding:5px 8px;border-radius:8px;pointer-events:none;z-index:5;animation:sp-fade .15s ease both}
+.store-bar:last-child[data-tip]:hover::after,.store-bar:last-child[data-tip]:focus::after{left:auto;right:0;transform:none}
+.bar-item{cursor:default}
+.bar-item:hover .bar-fill{filter:brightness(1.15)}
+@media (prefers-reduced-motion: reduce){.chart-tip{transition:none}}
